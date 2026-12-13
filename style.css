@@ -95,12 +95,19 @@ body:not(.threebtn) #pad .cbtn{display:none}
 #purse{font:10px Silkscreen,monospace;background:#000a;padding:4px 7px;border:2px solid #2a1f55;color:var(--gold);white-space:nowrap}
 body.touch .lbl{display:none}
 body.touch #bar{gap:3px}body.touch .tb{min-width:32px;height:30px;padding:2px 3px;font-size:14px;line-height:1}body.touch #purse{font-size:9px;padding:6px 4px}
-/* forced portrait: phones held sideways get a rotate overlay (main.js also tries screen.orientation.lock and pauses play) */
-#rotate{display:none;position:fixed;inset:0;background:var(--navy);z-index:10050;align-items:center;justify-content:center;text-align:center;font:12px "Press Start 2P",monospace;line-height:2.2;color:var(--gold);touch-action:none}
-#rotate .rot-ico{display:inline-block;font-size:40px;line-height:1.4;animation:rot 1.6s ease-in-out infinite}
-@keyframes rot{0%,20%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
-@media (orientation:landscape) and (pointer:coarse) and (max-height:600px){#rotate{display:flex}}
-body.landscape-lock #rotate{display:flex}
+/* Sideways phones stay playable. A short banner asks to turn upright; dismissing it is remembered. It sits in the column above the shell, so fit() can shrink the cabinet around it. */
+#upright{display:flex;flex:none;align-items:center;justify-content:center;gap:8px;max-width:min(100%,520px);margin:0 auto;padding:5px 8px;border:2px solid var(--gold);background:#140f30;color:var(--gold);font:8px/1.45 "Press Start 2P",monospace;text-align:center;z-index:6;pointer-events:auto}
+#upright[hidden]{display:none !important}
+#upright button{font:8px "Press Start 2P",monospace;background:var(--gold);color:var(--ink);border:0;padding:4px 6px;cursor:pointer;flex:none}
+.gbc-help{position:absolute;right:calc(var(--u)*1.2);top:0;height:calc(var(--u)*5);min-width:calc(var(--u)*5);border:0;background:transparent;color:#f2c14e;font:calc(var(--u)*2.8) "Press Start 2P",monospace;cursor:pointer;z-index:2;padding:0}
+.gbc-help[hidden]{display:none !important}
+#howto{position:absolute;inset:0;z-index:4;background:#07051ae8;display:flex;align-items:center;justify-content:center;padding:8px;pointer-events:auto;text-align:center}
+#howto[hidden]{display:none !important}
+.howto-card{max-width:100%;font:11px/1.45 Silkscreen,monospace;color:#fbf1e0}
+.howto-card p{margin:5px 0}
+.howto-card .goal{color:#fbf1e0}
+.howto-card .inu{color:#f2c14e}
+.howto-card button{margin-top:8px}
 /* Gamepad connect / disconnect toast: sits over the top edge of the game screen (inside #stage), never over the wallet pill, 🏠, toolbar or pad */
 #gp-toast{position:absolute;left:50%;top:6%;transform:translate(-50%,-8px);width:max-content;max-width:92%;box-sizing:border-box;padding:5px 9px;border-radius:7px;
   background:rgba(12,9,38,.94);border:1px solid #7ef0ff;color:#e9f7ff;font:600 11px/1.3 system-ui,sans-serif;text-align:center;

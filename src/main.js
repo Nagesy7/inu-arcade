@@ -12,10 +12,11 @@ import { simWallet, pendingWallet, kibblePayWallet, setWallet, wallet } from './
 import { drawInuAvatar } from './vendor/inu-avatar.js';
 import { normalizeProfile } from './vendor/profile-schema.js';
 import * as Chomp from './games/chomp.js'; import * as Bark from './games/bark.js'; import * as Crossing from './games/crossing.js'; import * as Breaker from './games/breaker.js'; import * as Street from './games/street.js'; import * as Pawfu from './games/pawfu.js'; import * as Digger from './games/digger.js'; import * as Pip from './games/pip.js'; import * as V from './core/verse.js'; import * as Scuffle from './games/shiba.js';
-import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js';
+import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js'; import * as Fud from './games/fud.js';
+import * as Guide from './core/guide.js'; import * as Stars from './core/stars.js';
 import { openPanel, closePanel, panelOpen, showResults, showScores, showPrizes, showProfile, showRescue, refreshPurse, showAchievements, showSettings, showToday } from './ui.js';
 
-export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark };
+export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark, 'fud-swarm': Fud };
 export const RESCUE_URL = 'https://inu-rescue.vercel.app';
 const $ = (q) => document.querySelector(q);
 const cv = $('#screen'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -50,6 +51,7 @@ export async function syncWallet() { const w = wallet(); if (!w?.address || w.si
 function load(k, d) { try { const v = JSON.parse(LS.getItem(k)); return v ?? d; } catch { return d; } }
 export function save() { scoreStore.save(A.db); LS.setItem(PURSE_KEY, JSON.stringify(A.purse)); LS.setItem('inuarcade.profile.v1', JSON.stringify(A.profile)); LS.setItem('inuarcade.initials', A.initials); refreshPurse(); }
 window.__arcade = A; A.audioState = audioState;
+A.stars = Stars.load(LS); // cosmetic mastery. Its own key; save() does not touch it.
 
 // ---------- alive: ambient FX level, Daily Event, real activity feed ----------
 A.fx = AMB.loadFx(LS); const RM = matchMedia('(prefers-reduced-motion: reduce)'); A.reduced = RM.matches; RM.addEventListener?.('change', (e) => { A.reduced = e.matches; });
@@ -70,18 +72,21 @@ refreshFeed(); setInterval(() => { if (!document.hidden && A.scene === 'lobby' &
 // they would sit over it, and the toolbar under it); the 10:9 screen box holds the canvas at a pixel-perfect scale.
 const safeProbe = document.createElement('div'); safeProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(safeProbe);
 const LAND = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)');
+function syncUpright() { const el = $('#upright'); if (!el) return 0; const on = LAND.matches && !Guide.uprightDismissed(LS); el.hidden = !on; return on ? (el.offsetHeight || 0) + 4 : 0; }
 function fit() { const app = $('#app'), gbc = $('#gbc'), bar = $('#bar'), cs = getComputedStyle(safeProbe), px = (v) => parseFloat(v) || 0;
   const ins = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) }, vw = innerWidth, vh = innerHeight, GAP = 8;
+  const hintH = syncUpright();
   const fixedEls = ['inu-wallet', 'inu-home', 'inu-legal'].map((id) => document.getElementById(id)).filter((e) => e && e.offsetWidth);
   let rt = Math.max(6, ins.t), rb = Math.max(6, ins.b), gw = 0;
-  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = gbcShell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP);
+  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = gbcShell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP - hintH);
     const span = Math.max(gw, bar.offsetWidth || 0), x0 = (vw - span) / 2 - 4, x1 = (vw + span) / 2 + 4; let nt = Math.max(6, ins.t), nb = Math.max(6, ins.b);
     for (const e of fixedEls) { const q = e.getBoundingClientRect(); if (q.right < x0 || q.left > x1) continue; if (q.top < vh / 2) nt = Math.max(nt, Math.ceil(q.top + Math.min(q.height, 48) + 4)); else nb = Math.max(nb, Math.ceil(vh - q.top + 4)); }
     if (nt === rt && nb === rb) break; rt = nt; rb = nb; }
   app.style.setProperty('--rt', rt + 'px'); app.style.setProperty('--rb', rb + 'px'); gbc.style.setProperty('--u', gw / 100 + 'px'); bar.style.maxWidth = Math.max(gw, Math.min(vw - 12, 720)) + 'px';
   const st = $('#stage'), bw = Math.floor(gw * GBC_SCREEN), bh = Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
   const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, ...b }; }
-// Forced portrait: try to lock (works in installed / fullscreen web apps), otherwise the #rotate overlay asks to turn upright.
+// Portrait stays the main layout. A sideways phone still plays: the shell scales down to the short side,
+// and a small dismissible hint (localStorage) asks to turn upright. Play is not paused.
 const lockPortrait = () => { try { const o = screen.orientation; if (o?.lock) o.lock('portrait').catch(() => {}); } catch {} };
 addEventListener('touchend', lockPortrait, { once: true, passive: true });
 { let ro = null, seen = new Set(); const watch = () => { for (const id of ['inu-wallet', 'inu-home', 'inu-legal']) { const e = document.getElementById(id); if (e && !seen.has(e)) { seen.add(e); if ('ResizeObserver' in window) (ro ||= new ResizeObserver(() => fit())).observe(e); } } fit(); };
@@ -128,14 +133,15 @@ export const CABS = [
   { id: 'rift-runner', title: Rift.META.title, short: Rift.META.short, color: Rift.META.color },
   { id: 'coil', title: Coil.META.title, short: Coil.META.short, color: Coil.META.color },
   { id: 'spark-factory', title: Spark.META.title, short: Spark.META.short, color: Spark.META.color },
-].map((c, i) => ({ ...c, x: 4 + i * 31 })); // original row, then the free-play wing. The camera follows the Shiba.
-const CW = 28, CY = 30, CH = 62, FLOOR_Y = 100, COUNTER = { x: 640, y: 150, w: 66, h: 34 }, BOARD = { x: 642, y: 22, w: 66, h: 54 };
+  { id: 'fud-swarm', title: Fud.META.title, short: Fud.META.short, color: Fud.META.color },
+].map((c, i) => ({ ...c, x: 4 + i * 31 })); // original row, free-play wing, then FUD Swarm. The camera follows the Shiba.
+const CW = 28, CY = 30, CH = 62, FLOOR_Y = 100, COUNTER = { x: 672, y: 150, w: 66, h: 34 }, BOARD = { x: 674, y: 22, w: 66, h: 54 };
 export function cabRect(c) { return { x: c.x, y: CY, w: CW, h: CH }; }
 function setRes(w, h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx.imageSmoothingEnabled = false; fit(); } }
 // The hall is wider than the handheld screen. The screen shows a 240x216 (10:9) window that follows the Shiba (A.lobbyCam).
-export const HALL_W = 720, VIEW_W = 240;
+export const HALL_W = 760, VIEW_W = 240;
 export const lobbyCam = (x) => Math.round(Math.max(0, Math.min(HALL_W - VIEW_W, x - VIEW_W / 2)));
-function toLobby(push = true) { setRes(VIEW_W, 216); document.body.classList.remove('twobtn', 'threebtn'); if (push) history.pushState({}, '', '/'); A.scene = 'lobby'; A.cab = null; A.lobby ||= { x: 192, y: 150, face: 'down', walk: 0, target: null, pending: null, t: 0 }; document.title = 'Inu Arcade · Shiba-powered retro cabinets'; }
+function toLobby(push = true) { setRes(VIEW_W, 216); document.body.classList.remove('twobtn', 'threebtn'); if (push) history.pushState({}, '', '/'); A.scene = 'lobby'; A.cab = null; hideHowto(false); syncHelp(); A.lobby ||= { x: 192, y: 150, face: 'down', walk: 0, target: null, pending: null, t: 0 }; document.title = 'Inu Arcade · Shiba-powered retro cabinets'; }
 function lobbyTargets() { return [...CABS.map((c) => ({ kind: 'cab', id: c.id, x: c.x + CW / 2, y: FLOOR_Y + 8, label: c.title })), { kind: 'prizes', x: COUNTER.x + COUNTER.w / 2, y: COUNTER.y - 10, label: 'PRIZE COUNTER' }, { kind: 'scores', x: BOARD.x + BOARD.w / 2, y: FLOOR_Y + 8, label: 'HI-SCORE BOARD' }]; }
 function nearTarget(L) { return lobbyTargets().find((t) => Math.abs(t.x - L.x) < 18 && Math.abs(t.y - L.y) < 16); }
 function activate(t) { if (!t) return; sfx('select'); if (t.kind === 'cab') go(t.id); else if (t.kind === 'prizes') showPrizes(); else if (t.kind === 'scores') showScores(); }
@@ -181,9 +187,13 @@ function drawLobby(now) {
   if (A.purse.owned.includes('trail-stars') && L.walk) { ctx.fillStyle = '#f2c14e'; for (let i = 0; i < 3; i++) ctx.fillRect(L.x - 6 + ((now * 37 + i * 5) % 12), L.y - 2 - ((now * 23 + i * 7) % 8), 1, 1); }
   ctx.font = '8px Silkscreen, monospace'; ctx.fillStyle = '#fbf1e0'; ctx.textAlign = 'center'; ctx.fillText(A.profile.name, L.x, L.y + 2); ctx.textAlign = 'left';
   ctx.restore(); const VW = VIEW_W;
-  // marquee (screen space)
+  if (!Guide.hasPlayed(LS, A.purse)) drawStarter(now, A.lobbyCam || 0);
+  // marquee (screen space). The right edge holds the mastery total so it stays put while the text scrolls.
+  const starW = 34;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, 12); const M = marquee(), mw = M.w, off = Math.floor((now * 40) % mw);
-  for (let x = 4 - off; x < VW; x += mw) { const sx = Math.max(0, -x), dw = Math.min(mw - sx, VW - Math.max(0, x)); if (dw > 0) ctx.drawImage(M.c, sx, 0, dw, 12, Math.max(0, x), 0, dw, 12); }
+  for (let x = 4 - off; x < VW - starW; x += mw) { const sx = Math.max(0, -x), dw = Math.min(mw - sx, VW - starW - Math.max(0, x)); if (dw > 0) ctx.drawImage(M.c, sx, 0, dw, 12, Math.max(0, x), 0, dw, 12); }
+  ctx.fillStyle = '#000'; ctx.fillRect(VW - starW, 0, starW, 12);
+  text('★' + Stars.total(A.stars), VW - 3, 2, '#f2c14e', 5, 'right', false);
   // more hall off-screen: blinking edge arrows
   if (Math.floor(now * 2) % 2) { ctx.fillStyle = '#f2c14e'; if (cam > 0) for (let i = 0; i < 4; i++) ctx.fillRect(3 + i, 58 - i, 1, 1 + i * 2); if (cam < HALL_W - VW) for (let i = 0; i < 4; i++) ctx.fillRect(VW - 4 - i, 58 - i, 1, 1 + i * 2); }
   drawAliveBands(now, ev);
@@ -231,18 +241,30 @@ function drawCabinet(c, now, skin) {
   ctx.fillStyle = '#1a1424'; ctx.fillRect(x + CW / 2 - 4, y + 53, 8, 3); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x + CW / 2 - 1, y + 53, 2, 2);
   if (skin === 'neon') { ctx.strokeStyle = c.color; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(now * 4); ctx.strokeRect(x - 0.5, y - 0.5, CW + 1, CH + 1); ctx.globalAlpha = 1; }
   if (c.id === 'inu-rescue') text('LIVE', x + CW / 2, y + CH - 8, '#5fd37a', 5, 'center');
+  else drawCabStars(x, y, Stars.count(A.stars, c.id));
+}
+function drawCabStars(x, y, n) { const x0 = x + Math.floor(CW / 2 - 6); for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? '#f2c14e' : '#3a3058'; ctx.fillRect(x0 + i * 4, y - 5, 3, 3); } }
+function drawStarter(now, cam) { const c = CABS.find((c) => c.id === Guide.STARTER_ID); if (!c) return;
+  const sx = Math.round(c.x + CW / 2 - cam); if (sx < 10 || sx > VIEW_W - 10) return;
+  const bob = Math.round(Math.sin(now * 6) * 2), ay = CY + CH + 1 + bob;
+  ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.moveTo(sx, ay); ctx.lineTo(sx - 6, ay + 8); ctx.lineTo(sx + 6, ay + 8); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now * 4); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(c.x - cam) - 1, CY - 1, CW + 2, CH + 2); ctx.globalAlpha = 1;
 }
 
 // ---------- cabinet ----------
 const modeKey = (C) => MET.boardKey(C.id, C.gmode);
 const ghostKey = (C) => 'inuarcade.ghost.v2.' + modeKey(C); // v2: old replays would desync on the remixed rules
+function syncHelp() { const b = $('#b-help'); if (b) b.hidden = A.scene !== 'cab'; }
+function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; h.hidden = false; }
+function hideHowto(mark) { const h = $('#howto'); if (h) h.hidden = true; if (mark && A.cab) Guide.markHowto(LS, A.cab.id); }
 function openCab(id) {
   const G = GAMES[id]; setRes(G.W, G.H); document.body.classList.toggle('twobtn', G.META.buttons >= 2); document.body.classList.toggle('threebtn', G.META.buttons === 3); A.scene = 'cab'; A.cab = { id, G, mode: 'title', t: 0, gmode: LS.getItem('inuarcade.mode') || 'classic', s: G.create(1), ini: [...A.initials], cur: 0, parts: [] };
   if (!MET.MODE_IDS.includes(A.cab.gmode)) A.cab.gmode = 'classic';
   document.title = `${G.META.title.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase())} · Inu Arcade`;
+  syncHelp(); if (!Guide.howtoSeen(LS, id)) showHowto(id); else hideHowto(false);
 }
 function newRun(C, seed) { const mod = MET.modFor(C.gmode); const s = MET.applyMod(C.G.create(seed, { inu: C.gmode !== 'classic' }), mod); C.G.applySkin?.(s, A.purse.skins[C.id] || []); return { s, mod }; }
-function startPlay() { const C = A.cab; const seed = C.gmode === 'daily' ? MET.dailySeed(C.id) : (Math.random() * 1e9) | 0; const r = newRun(C, seed);
+function startPlay() { const C = A.cab; hideHowto(true); Guide.markPlayed(LS); const seed = C.gmode === 'daily' ? MET.dailySeed(C.id) : (Math.random() * 1e9) | 0; const r = newRun(C, seed);
   C.s = r.s; C.mod = r.mod; C.seed = seed; C.masks = []; C.runStart = Date.now(); C.mode = 'play'; C.t = 0; C.paused = false; C.parts = [];
   const g = loadGhost(C); C.ghost = g ? { g, s: MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod), ms: MET.decode(g.rle), i: 0 } : null;
   sfx('start'); input.clear(); }
@@ -286,7 +308,8 @@ function finishRun() {
   const got = R.grant(A.purse, C.id, score, new Date(), hit ? ev.bones : 0); let evr = null;
   if (hit) { evr = EV.markDone(A.purse, ev); evr.bonus = got.bonus; evr.goal = ev.goal; A.cheer = 4; if (evr.cosmetic) A.profile.cosmetics = [...new Set([...(A.profile.cosmetics || []), evr.cosmetic.id])]; }
   const ach = MET.evalAchievements(A.purse, { game: C.id, mode: C.gmode, score, level: C.s.level, stats: C.s.stats || {} });
-  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr };
+  const mastered = Stars.award(LS, { game: C.id, mode: C.gmode, score, level: C.s.level, stats: C.s.stats || {} }); A.stars = mastered.record; // cosmetic only: no Bones, tickets, or $KIBBLE
+  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr, stars: mastered.stars, starEarned: mastered.earned };
   S.postScore(key, entry); showResults(C.id, C.result);
   try { globalThis.InuProfile?.gameOver?.({ score }); } catch {} // guests: Hall of Fame / Kennel Chest prompt (kibble-pay /inu-profile.js)
   // wallet-signed score -> kibble-pay prize board (only when signed in with a real wallet)
@@ -365,7 +388,6 @@ function twoBtn(inp) { const n = A.scene === 'cab' && A.cab?.mode === 'play' ? A
 function frame(t) {
   const dt = snapDt(Math.min(0.1, (t - last) / 1000)); last = t; acc += dt; const now = t / 1000; let nSteps = 0; A.gamepad?.poll();
   while (acc >= 1 / 60 - 1e-6) { acc = Math.max(0, acc - 1 / 60); nSteps++; const inp = twoBtn(input.snapshot()); if (!panelOpen()) { if (A.scene === 'lobby') updateLobby(1 / 60, inp); else if (A.scene === 'cab') updateCab(1 / 60, inp); } else if (inp.pressed.has('back')) closePanel(); input.frame(); }
-  if (isTouch && LAND.matches && A.scene === 'cab' && A.cab.mode === 'play' && !A.cab.paused) { A.cab.paused = true; setMusic(false); } // forced portrait: sideways phone pauses
   (window.__stepHist ||= {})[nSteps] = (window.__stepHist[nSteps] || 0) + 1; // jitter probe
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   if (A.scene === 'lobby') drawLobby(now); else if (A.scene === 'cab') drawCab(now);
@@ -415,6 +437,9 @@ A.setJoystick = (on) => { A.settings.joystick = !!on; JOY.saveSettings(LS, { joy
     onConnect: (i) => { A.padToast(i, true); document.body.classList.add('gamepad'); },
     onDisconnect: (i) => { A.padToast(i, false); if (!A.gamepad?.count) document.body.classList.remove('gamepad'); } }); }
 $('#b-lobby').onclick = () => go(null); $('#b-scores').onclick = () => showScores(A.cab?.id); $('#b-prizes').onclick = () => showPrizes(); $('#b-profile').onclick = () => showProfile();
+$('#upright-x')?.addEventListener('click', (e) => { e.stopPropagation(); Guide.dismissUpright(LS); fit(); });
+$('#howto-ok')?.addEventListener('click', (e) => { e.stopPropagation(); hideHowto(true); });
+$('#b-help')?.addEventListener('click', (e) => { e.stopPropagation(); if (A.cab) showHowto(A.cab.id); });
 const mb = $('#b-mute'); const setMb = () => { mb.textContent = isMuted() ? '🔇' : '🔊'; mb.setAttribute('aria-label', isMuted() ? 'Unmute sound' : 'Mute sound'); mb.setAttribute('aria-pressed', String(isMuted())); }; setMb();
 const toggleMute = () => { unlockAudio(); setMuted(!isMuted()); setMb(); }; mb.onclick = toggleMute;
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.target.closest?.('input')) toggleMute(); });

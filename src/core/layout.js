@@ -10,4 +10,9 @@ export function gbcScale(bw, bh, cw, ch, dpr = 1, min = 0.62) {
   return { s, w: exact ? (cw * k) / dpr : Math.floor(cw * s), h: exact ? (ch * k) / dpr : Math.floor(ch * s), exact }; }
 // Shell size (CSS px width; height = width * GBC_RATIO) that fits availW x availH.
 export const GBC_RATIO = 1.72, GBC_SCREEN = 0.86; // screen box = 86% of the shell width, 10:9
-export function gbcShell(availW, availH, max = 620) { return Math.max(200, Math.floor(Math.min(availW, availH / GBC_RATIO, max))); }
+// Floor is 96, not 200: a sideways phone is short, and a 200px shell (344px tall) clips the toolbar.
+// Portrait phones and desktops still land well above the floor.
+export function gbcShell(availW, availH, max = 620) {
+  const fit = Math.floor(Math.min(Math.max(0, availW), Math.max(0, availH) / GBC_RATIO, max));
+  return Math.max(96, fit);
+}
