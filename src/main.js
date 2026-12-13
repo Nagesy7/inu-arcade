@@ -2,7 +2,7 @@
 import { createInput } from './core/input.js';
 import { sfx, unlockAudio, isMuted, setMuted, setMusic, audioState, musicTrack, musicVolume, setMusicVolume, playJingle } from './core/audio.js';
 import * as AMB from './core/ambient.js'; import * as EV from './core/daily.js'; import * as FEED from './core/feed.js';
-import { gbcScale, gbcShell, GBC_SCREEN } from './core/layout.js';
+import { gbcScale, gbcShell, gbcShellWide, GBC_SCREEN } from './core/layout.js';
 import * as JOY from './core/joystick.js'; import * as GPAD from './core/gamepad.js'; import * as SHOP from './core/shop.js';
 import * as MET from './core/meta.js';
 import * as PIX from './core/pix.js';
@@ -75,16 +75,17 @@ const LAND = matchMedia('(orientation:landscape) and (pointer:coarse) and (max-h
 function syncUpright() { const el = $('#upright'); if (!el) return 0; const on = LAND.matches && !Guide.uprightDismissed(LS); el.hidden = !on; return on ? (el.offsetHeight || 0) + 4 : 0; }
 function fit() { const app = $('#app'), gbc = $('#gbc'), bar = $('#bar'), cs = getComputedStyle(safeProbe), px = (v) => parseFloat(v) || 0;
   const ins = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) }, vw = innerWidth, vh = innerHeight, GAP = 8;
-  const hintH = syncUpright();
+  const hintH = syncUpright(), land = LAND.matches; document.body.classList.toggle('land', land);
   const fixedEls = ['inu-wallet', 'inu-home', 'inu-legal'].map((id) => document.getElementById(id)).filter((e) => e && e.offsetWidth);
   let rt = Math.max(6, ins.t), rb = Math.max(6, ins.b), gw = 0;
-  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = gbcShell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP - hintH);
+  const shell = land ? gbcShellWide : gbcShell;
+  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = shell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP - hintH - (hintH ? GAP : 0));
     const span = Math.max(gw, bar.offsetWidth || 0), x0 = (vw - span) / 2 - 4, x1 = (vw + span) / 2 + 4; let nt = Math.max(6, ins.t), nb = Math.max(6, ins.b);
     for (const e of fixedEls) { const q = e.getBoundingClientRect(); if (q.right < x0 || q.left > x1) continue; if (q.top < vh / 2) nt = Math.max(nt, Math.ceil(q.top + Math.min(q.height, 48) + 4)); else nb = Math.max(nb, Math.ceil(vh - q.top + 4)); }
     if (nt === rt && nb === rb) break; rt = nt; rb = nb; }
   app.style.setProperty('--rt', rt + 'px'); app.style.setProperty('--rb', rb + 'px'); gbc.style.setProperty('--u', gw / 100 + 'px'); bar.style.maxWidth = Math.max(gw, Math.min(vw - 12, 720)) + 'px';
-  const st = $('#stage'), bw = Math.floor(gw * GBC_SCREEN), bh = Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
-  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, ...b }; fitHowto(); }
+  const st = $('#stage'), bw = Math.floor(gw * (land ? 0.44 : GBC_SCREEN)), bh = land ? Math.floor(gw * 0.42) : Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
+  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1, land ? 0.92 : 0.62); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, land, ...b }; fitHowto(); }
 // Portrait stays the main layout. A sideways phone still plays: the shell scales down to the short side,
 // and a small dismissible hint (localStorage) asks to turn upright. Play is not paused.
 const lockPortrait = () => { try { const o = screen.orientation; if (o?.lock) o.lock('portrait').catch(() => {}); } catch {} };
@@ -276,7 +277,16 @@ function drawStarter(now, cam) { const c = CABS.find((c) => c.id === Guide.START
 const modeKey = (C) => MET.boardKey(C.id, C.gmode);
 const ghostKey = (C) => 'inuarcade.ghost.v2.' + modeKey(C); // v2: old replays would desync on the remixed rules
 function syncHelp() { const b = $('#b-help'); if (b) b.hidden = A.scene !== 'cab'; }
-function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; h.hidden = false; fitHowto(); }
+function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; paintGhostNotice(id); h.hidden = false; fitHowto(); }
+function paintGhostNotice(id) {
+  const card = $('#howto')?.querySelector('.howto-card'); if (!card) return;
+  let el = $('#howto-ghost');
+  if (!el) { el = document.createElement('p'); el.id = 'howto-ghost'; el.className = 'ghost'; const btn = card.querySelector('button'); card.insertBefore(el, btn || null); }
+  const note = Ghost.notice(A.cab?.id === id ? A.cab : null);
+  el.textContent = note?.text || '';
+  el.classList.remove('miss', 'race'); if (note) el.classList.add(note.kind);
+  el.hidden = !note;
+}
 function fitHowto() {
   const h = $('#howto'), card = h?.querySelector('.howto-card'), stage = $('#stage');
   if (!h || h.hidden || !card || !stage) return;
@@ -330,17 +340,19 @@ function startPlay() { const C = A.cab; hideHowto(true); Guide.markPlayed(LS);
   playJingle(C.id); input.clear(); }
 function loadGhost(C) { try { return JSON.parse(LS.getItem(ghostKey(C))); } catch { return null; } }
 function stepFx(C, dt) { const s = C.s;
-  for (const f of s.fx.splice(0)) for (let i = 0; i < f.n; i++) { const a = Math.random() * 6.283, v = 20 + Math.random() * 70; C.parts.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: f.c, t: 0.4 + Math.random() * 0.4 }); }
+  const juice = Juice.shakeOn(A.juice, A.reduced);
+  for (const f of s.fx.splice(0)) { const n = Math.min(juice ? f.n + 2 : f.n, 12); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 20 + Math.random() * 70; C.parts.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: f.c, t: 0.4 + Math.random() * 0.4 }); } }
   for (const p of C.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 140 * dt; p.t -= dt; } C.parts = C.parts.filter((p) => p.t > 0).slice(-400);
   for (const p of s.pops) { p.t -= dt * 0.8; p.y -= 14 * dt; } s.pops = s.pops.filter((p) => p.t > 0); s.shake = Math.max(0, (s.shake || 0) - dt); }
 function updateCab(dt, inp) {
   const C = A.cab, G = C.G; C.t += dt; const P = inp.pressed;
   if (P.has('back') && C.mode !== 'initials') { input.setP2(false); return go(null); }
-  if (C.mode === 'title') { if (P.has('left') || P.has('right') || P.has('up') || P.has('down')) { const i = MET.MODE_IDS.indexOf(C.gmode), d = P.has('left') || P.has('up') ? -1 : 1; C.gmode = MET.MODE_IDS[(i + d + 3) % 3]; LS.setItem('inuarcade.mode', C.gmode); sfx('blip'); C.t = 0; if (C.challenge) C.challengeOff = true; }
+  if (C.mode === 'title') { if (P.has('left') || P.has('right') || P.has('up') || P.has('down')) { const i = MET.MODE_IDS.indexOf(C.gmode), d = P.has('left') || P.has('up') ? -1 : 1; C.gmode = MET.MODE_IDS[(i + d + 3) % 3]; LS.setItem('inuarcade.mode', C.gmode); sfx('blip'); C.t = 0; if (C.challenge) { C.challengeOff = true; paintGhostNotice(C.id); } }
     if (P.has('a') || P.has('start')) return startPlay(); if (C.t > 8) startAttract(C); return; }
   if (C.mode === 'attract') { const D = C.demo; const m = D.ms ? D.ms[D.i++] : null; G.step(C.s, dt * (D.mod?.speed || 1), D.ms ? MET.fromMask(m ?? 0) : G.bot(C.s)); C.s.fx.length = 0; C.s.pops.length = 0;
     if (P.has('a') || P.has('start')) return startPlay(); if (C.s.over || C.t > 25 || (D.ms && D.i >= D.ms.length)) { C.mode = 'title'; C.t = 0; } return; }
   if (C.mode === 'play') { if (P.has('start')) { C.paused = !C.paused; sfx('blip'); } if (C.paused) { setMusic(false); return; }
+    if (C.hitHold > 0) { C.hitHold--; stepFx(C, dt); return; }
     const m = MET.toMask(inp); C.masks.push(m); const gi = MET.fromMask(m); if (G.META.coop2p) gi.p2 = inp.p2;
     const spd = (C.mod?.speed || 1) * (C.assist ? Assist.SPEED : 1);
     G.step(C.s, dt * spd, gi); if (G.META.coop2p) input.setP2(!!C.s.unranked); for (const e of C.s.ev) { sfx(e); Juice.pulse(e, { haptics: A.juice.haptics, reduced: A.reduced }); } stepFx(C, dt);
@@ -349,6 +361,7 @@ function updateCab(dt, inp) {
       catch { C.ghost = null; C.ghostMiss = true; }
     }
     setMusic(true, Math.min(3, (C.s.level - 1) + (C.s.lives <= 1 ? 1 : 0) + (C.gmode !== 'classic' ? 1 : 0)), C.G.META.music || 'arcade');
+    if (!C.s.over && C.s.hitstop == null) { const hold = Juice.hitHold(C.s.ev, { shake: A.juice?.shake !== false, reduced: A.reduced }); if (hold) C.hitHold = hold; }
     if (C.s.over) { C.mode = 'over'; C.t = 0; setMusic(false); input.setP2(false); C.final = C.s.unranked ? 0 : MET.finalScore(C.s.score, C.mod); // co-op 2P runs are unranked: no initials, ghost, tickets or prize submit
       V.post('inu-arcade:score', { cabinetId: C.id, score: C.final, mode: C.gmode, durationMs: Date.now() - (C.runStart || Date.now()) }); } return; } // UX-only toast for a framing Inu Verse
   stepFx(C, dt);
@@ -433,8 +446,9 @@ function drawCab(now) {
   if (C.ghost && C.mode === 'play' && !C.ghost.s.over && G.ghostPos) { const gp = G.ghostPos(C.ghost.s, C.s); const tag = C.ghost.challenge ? (C.ghost.g.initials + ' ' + C.ghost.g.score) : 'BEST'; ctx.globalAlpha = 0.55; ctx.fillStyle = '#9fd0ff'; ctx.fillRect(gp.x - 6, gp.y - 8, 12, 14); ctx.globalAlpha = 1; ctx.font = '6px Silkscreen, monospace'; ctx.fillStyle = '#9fd0ff'; ctx.fillText(tag, Math.max(4, gp.x - 16), gp.y - 16); }
   if (C.mode === 'play' && C.ghost?.challenge) { ctx.fillStyle = '#10283a'; ctx.fillRect(W / 2 - 58, 22, 116, 12); text('RACE ' + C.ghost.g.initials + ' ' + C.ghost.g.score, X, 24, '#9fd0ff', 6, 'center', false); }
   if (C.mode === 'play' && C.ghostMiss) { ctx.fillStyle = '#3a1020'; ctx.fillRect(W / 2 - 58, 22, 116, 12); text('ghost not found', X, 24, '#ff5d73', 6, 'center', false); }
-  for (const p of C.parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x | 0, p.y | 0, 1.5, 1.5); } ctx.globalAlpha = 1;
-  for (const p of C.s.pops) { ctx.globalAlpha = Math.min(1, p.t * 2); text(p.text, Math.max(30, Math.min(W - 30, p.x)), p.y, p.c, 5, 'center'); } ctx.globalAlpha = 1;
+  const juicy = Juice.shakeOn(A.juice, A.reduced);
+  for (const p of C.parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; const z = juicy ? 2 : 1.5; ctx.fillRect(p.x | 0, p.y | 0, z, z); } ctx.globalAlpha = 1;
+  for (const p of C.s.pops) { ctx.globalAlpha = Math.min(1, p.t * 2); const px = Math.max(30, Math.min(W - 30, p.x)); ctx.fillStyle = '#000c'; ctx.fillRect(px - 16, p.y - 1, 32, 8); text(p.text, px, p.y, p.c, juicy ? 6 : 5, 'center'); } ctx.globalAlpha = 1;
   ctx.restore(); drawHUD(C);
   if (C.mode === 'attract') { centerBox(W, H / 2 - 18, 34); text(C.demo.label.replace('REPLAY: ', ''), X, H / 2 - 12, M.color, 5, 'center'); if (Math.floor(now * 2) % 2) text(isTouch ? 'PRESS START' : 'PRESS SPACE', X, H / 2 + 2, '#fbf1e0', 8, 'center'); }
   if (C.mode === 'play' && C.paused) { centerBox(W, H / 2 - 12, 22); text('PAUSED', X, H / 2 - 5, '#f2c14e', 8, 'center'); }

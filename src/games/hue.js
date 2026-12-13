@@ -1,6 +1,7 @@
 // HUE FLOOD — spread one colour from the top-left of a quilt until the whole board matches, inside a move limit.
 // Classic: Left/Right pick a swatch, A floods. Inu: Sniff marks the swatch that grows your patch the most.
 import { blank, edge, pre, pop, label } from './kit.js';
+import { kennel } from './scenery.js';
 export const NAME = 'Hue Flood';
 export const COLS = ['#ff5d73', '#f2c14e', '#5fd37a', '#4fc3e8', '#b57bff', '#e8892e'];
 export const META = {
@@ -74,6 +75,10 @@ export function draw(ctx, s) {
   ctx.fillStyle = '#0c0f1c'; ctx.fillRect(L.left - 4, L.top - 4, L.size + 8, L.size + 8);
   for (let i = 0; i < s.grid.length; i++) { const x = i % s.n, y = (i / s.n) | 0; ctx.fillStyle = COLS[s.grid[i]]; ctx.fillRect(L.left + x * L.cell, L.top + y * L.cell, L.cell, L.cell); }
   ctx.strokeStyle = '#fbf1e0'; ctx.lineWidth = 2; ctx.strokeRect(L.left + 1, L.top + 1, L.cell - 2, L.cell - 2);
+  ctx.fillStyle = '#c4a574';
+  ctx.fillRect(L.left - 6, L.top, 2, L.size); ctx.fillRect(L.left + L.size + 4, L.top, 2, L.size);
+  ctx.fillRect(L.left - 6, L.top - 2, L.size + 12, 2); ctx.fillRect(L.left - 6, L.top + L.size, L.size + 12, 2);
+  kennel(ctx, 6, L.top + 20);
   const w = 180 / s.k;
   for (let c = 0; c < s.k; c++) {
     const cx = 22 + c * w + w / 2; ctx.fillStyle = COLS[c]; ctx.fillRect(cx - 10, L.py - 10, 20, 20);

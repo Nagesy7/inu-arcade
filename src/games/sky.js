@@ -2,6 +2,7 @@
 // Planks are wood, rafts drift, cracked stones crumble, springs launch higher.
 // Classic: Left/Right steer. Inu: hold A as you land for a Zoomies bounce, on a cooldown.
 import { blank, pre, hurt, fx, pop, shiba, rand } from './kit.js';
+import { clouds, hills } from './scenery.js';
 export const NAME = 'Sky Springs';
 export const META = {
   id: 'sky-springs', title: 'SKY SPRINGS', short: 'SKY', color: '#5fd37a', buttons: 1, freePlay: true,
@@ -57,6 +58,8 @@ export function bot(s) {
 export const ghostPos = (s) => ({ x: s.p.x, y: s.p.y - s.cam });
 export function draw(ctx, s) {
   ctx.fillStyle = '#d7ecff'; ctx.fillRect(0, 0, W, H);
+  clouds(ctx, W, s.cam * 0.15, 18, '#f7fbff');
+  hills(ctx, W, H - 8, s.cam * 0.05, '#b7d4a4');
   ctx.strokeStyle = '#c5dff5'; for (let y = ((-s.cam % 24) + 24) % 24; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   const ink = { n: '#c4a06a', m: '#4fc3e8', c: '#9aa4b1', s: '#c4a06a' };
   for (const pl of s.plats) {

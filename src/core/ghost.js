@@ -45,6 +45,19 @@ export function parse(id) {
   return { game, initials: name, score, mode, seed, mod: modById(modId), rle, masks };
 }
 
+// Title-screen line for a challenge link. The how-to card covers the canvas copy on a first launch,
+// so the same words are also painted on the card. A bad id is a miss; a real ghost is a race.
+export function notice(cab) {
+  if (!cab) return null;
+  if (cab.ghostMiss) return { kind: 'miss', text: 'ghost not found' };
+  if (cab.challenge && !cab.challengeOff) {
+    const name = String(cab.challenge.initials || '').slice(0, 3);
+    const score = Math.max(0, Math.floor(Number(cab.challenge.score) || 0));
+    return { kind: 'race', text: 'RACE ' + name + ' ' + score };
+  }
+  return null;
+}
+
 export function pack(g) {
   const initials = String(g?.initials || 'PUP').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3).padEnd(3, 'X');
   const mode = MODES.has(g?.mode) ? g.mode : 'classic';

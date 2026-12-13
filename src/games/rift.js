@@ -1,6 +1,7 @@
 // RIFT RUNNER — three lanes of a kennel road. Switch lanes, hop low fences, duck high bars, and turn when the sign says.
 // Biscuits are score only. Classic: stick / arrows. Inu: the turn sign accepts your swipe a little earlier.
 import { blank, edge, pre, hurt, fx, pop, shiba, bone, rand, pick, label } from './kit.js';
+import { skyline } from './scenery.js';
 export const NAME = 'Rift Runner';
 export const META = {
   id: 'rift-runner', title: 'RIFT RUNNER', short: 'RIFT', color: '#ffb142', buttons: 1, freePlay: true,
@@ -71,7 +72,9 @@ export function bot(s) {
 }
 export const ghostPos = (s) => ({ x: W / 2 + s.lx * LW, y: BY - 20 });
 export function draw(ctx, s) {
-  ctx.fillStyle = '#2b1d4a'; ctx.fillRect(0, 0, W, HZ); ctx.fillStyle = '#ff8a5c'; ctx.fillRect(0, HZ - 10, W, 10);
+  ctx.fillStyle = '#2b1d4a'; ctx.fillRect(0, 0, W, HZ);
+  skyline(ctx, W, HZ - 8, s.z || s.t * 40, { h0: 28, h1: 16, body: '#3a2458', roof: '#5a3048', win: '#ffb060', speed: 0.05 });
+  ctx.fillStyle = '#ff8a5c'; ctx.fillRect(0, HZ - 10, W, 10);
   ctx.fillStyle = '#1a1426'; ctx.fillRect(0, HZ, W, H - HZ);
   const endZ = s.turn ? s.turn.z : FAR, a = proj(endZ), b = proj(0), sw = s.swing * 40;
   const X = (lane, p) => W / 2 + sw * (1 - p.s) + lane * LW * p.s;

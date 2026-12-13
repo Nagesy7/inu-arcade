@@ -1,6 +1,7 @@
 // TILE FUSE — slide a 4x4 of numbered tiles. Two equal numbers fuse into their sum.
 // Classic: arrows / stick slide. Inu: Sniff briefly points at a slide that will fuse something.
 import { blank, edge, pre, pop, fx, label } from './kit.js';
+import { kennel } from './scenery.js';
 export const NAME = 'Tile Fuse';
 export const META = {
   id: 'tile-fuse', title: 'TILE FUSE', short: 'FUSE', color: '#e0a36a', buttons: 1, freePlay: true,
@@ -62,6 +63,9 @@ export function bot(s) { if (s.frame % 18 !== 0 || s.over) return {}; return { [
 export const ghostPos = (s) => ({ x: X0 + CELL, y: Y0 + CELL });
 export function draw(ctx, s) {
   ctx.fillStyle = '#1d1a17'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3a3028';
+  for (let y = 40; y < 230; y += 12) { ctx.fillRect(8, y, 2, 2); ctx.fillRect(W - 10, y, 2, 2); }
+  kennel(ctx, 4, 228);
   ctx.fillStyle = '#3b342c'; ctx.fillRect(X0 - 6, Y0 - 6, 4 * (CELL + GAP) + GAP + 8, 4 * (CELL + GAP) + GAP + 8);
   for (let i = 0; i < 16; i++) {
     const x = X0 + (i % 4) * (CELL + GAP), y = Y0 + (i >> 2) * (CELL + GAP), v = s.b[i];

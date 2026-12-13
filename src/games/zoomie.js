@@ -2,6 +2,7 @@
 // ball past FUD-bot defenders into a kennel. One 2.5 minute attack. Joystick, A kick/pass, B dash.
 // Names, pitch, bots and rules are Inu-made. Not a licensed football game.
 import { blank, edge, pre, hurt, fx, pop, shiba, bone, label } from './kit.js';
+import { clouds, stands, grass } from './scenery.js';
 
 export const NAME = 'Zoomie Goals';
 export const META = {
@@ -169,7 +170,7 @@ function moveBots(s, dt) {
       const dead = hurt(s); p.vy = -150;
       if (dead) return;
     } else if (!b.owner && b.homing <= 0 && b.through <= 0 && Math.abs(bot.x - b.x) < 11 && Math.abs(bot.y - b.y) < 18) {
-      b.vx = -160; b.vy = -50; s.ev.push('hit');
+      b.vx = -160; b.vy = -50; s.ev.push('hit'); fx(s, b.x, b.y, '#fbf1e0', 4);
     }
   }
 }
@@ -209,9 +210,13 @@ function drawBot(ctx, bot) {
 export function draw(ctx, s) {
   ctx.fillStyle = '#16143a'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#241c4e'; ctx.fillRect(0, 28, W, 118);
-  ctx.fillStyle = '#322660'; for (let i = 0; i < 8; i++) ctx.fillRect(6 + i * 32, 46, 18, 12);
+  clouds(ctx, W, s.t * 14, 34, '#3a3268');
+  stands(ctx, W, 52, 28, s.t * 20);
+  ctx.fillStyle = '#f2c14e'; ctx.fillRect(8, 48, 2, 8); ctx.fillRect(W - 12, 48, 2, 8);
+  ctx.fillStyle = '#ff5d73'; ctx.fillRect(8, 46, 8, 4); ctx.fillStyle = '#7ec8ea'; ctx.fillRect(W - 18, 46, 8, 4);
   ctx.fillStyle = '#2c7a46'; ctx.fillRect(0, 146, W, H - 146);
   ctx.fillStyle = '#348a52'; for (let x = 0; x < W; x += 16) if ((x >> 4) % 2 === 0) ctx.fillRect(x, 146, 16, H - 146);
+  grass(ctx, W, 148, s.t * 10);
   ctx.fillStyle = '#f4efe4'; ctx.fillRect(20, 152, 1, GY - 152); ctx.fillRect(GOAL_X, 150, 1, GY - 150);
   ctx.fillStyle = '#d7b07a'; ctx.fillRect(GOAL_X, 146, 4, GY - 146); ctx.fillRect(W - 8, 146, 4, GY - 146); ctx.fillRect(GOAL_X, 146, W - GOAL_X - 4, 4);
   ctx.fillStyle = '#f7f1e4'; for (let i = 0; i < 4; i++) ctx.fillRect(GOAL_X + 5, 154 + i * 8, 12, 1);
