@@ -79,7 +79,7 @@ function fit() { const app = $('#app'), gbc = $('#gbc'), bar = $('#bar'), cs = g
   const fixedEls = ['inu-wallet', 'inu-home', 'inu-legal'].map((id) => document.getElementById(id)).filter((e) => e && e.offsetWidth);
   let rt = Math.max(6, ins.t), rb = Math.max(6, ins.b), gw = 0;
   const shell = land ? gbcShellWide : gbcShell;
-  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = shell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP - hintH);
+  for (let it = 0; it < 3; it++) { const barH = bar.offsetHeight || 30; gw = shell(vw - Math.max(6, ins.l) - Math.max(6, ins.r), vh - rt - rb - barH - GAP - hintH - (hintH ? GAP : 0));
     const span = Math.max(gw, bar.offsetWidth || 0), x0 = (vw - span) / 2 - 4, x1 = (vw + span) / 2 + 4; let nt = Math.max(6, ins.t), nb = Math.max(6, ins.b);
     for (const e of fixedEls) { const q = e.getBoundingClientRect(); if (q.right < x0 || q.left > x1) continue; if (q.top < vh / 2) nt = Math.max(nt, Math.ceil(q.top + Math.min(q.height, 48) + 4)); else nb = Math.max(nb, Math.ceil(vh - q.top + 4)); }
     if (nt === rt && nb === rb) break; rt = nt; rb = nb; }
