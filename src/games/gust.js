@@ -3,6 +3,7 @@
 // Their silhouette is stacked, peaked or bulbous: never a capped pillar.
 // Classic: flap on A / Up. Inu: a short tail-glide after each flap, plus bones in the gaps.
 import { blank, edge, pre, hurt, fx, pop, shiba, bone } from './kit.js';
+import { clouds, hills, kennel as yardKennel, pigeon } from './scenery.js';
 export const NAME = 'Gust Glider';
 export const META = {
   id: 'gust-glider', title: 'GUST GLIDER', short: 'GUST', color: '#7ec8e8', buttons: 1, freePlay: true,
@@ -59,6 +60,10 @@ export function bot(s) {
 export const ghostPos = (s) => ({ x: s.b.x, y: s.b.y });
 export function draw(ctx, s) {
   ctx.fillStyle = '#8ec8e8'; ctx.fillRect(0, 0, W, H);
+  clouds(ctx, W, s.scrolled, 30, '#f4fbff');
+  hills(ctx, W, GROUND - 6, s.scrolled * 0.4, '#7aaa62');
+  for (let i = 0; i < 4; i++) yardKennel(ctx, ((i * 64 - s.scrolled * 0.25) % (W + 20) + W + 20) % (W + 20) - 10, GROUND - 24);
+  for (let i = 0; i < 2; i++) pigeon(ctx, ((i * 110 - s.scrolled * 0.5) % (W + 20) + W + 20) % (W + 20), 48 + i * 16, s.frame + i * 4);
   ctx.fillStyle = '#d8eef8'; for (let i = 0; i < 4; i++) { const x = ((i * 70 - s.scrolled * 0.15) % (W + 40) + W + 40) % (W + 40) - 30; ctx.fillRect(x, 28 + i * 18, 26, 6); ctx.fillRect(x + 6, 24 + i * 18, 14, 4); }
   for (const p of s.towers) drawTower(ctx, p);
   ctx.fillStyle = '#8a6230'; ctx.fillRect(0, GROUND, W, H - GROUND);

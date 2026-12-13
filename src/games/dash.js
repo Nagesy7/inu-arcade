@@ -1,6 +1,7 @@
 // DASH LINE — a Shiba sprints a kennel track. Jump crates, clear creek gaps, double-jump the tall ones.
 // Classic: A / Up jumps, again in the air. Inu: biscuits over the track refresh a jump and score.
 import { blank, edge, pre, hurt, fx, pop, shiba, bone, rand, pick } from './kit.js';
+import { nightSky, skyline, grass } from './scenery.js';
 export const NAME = 'Dash Line';
 export const META = {
   id: 'dash-line', title: 'DASH LINE', short: 'DASH', color: '#ff7b54', buttons: 1, freePlay: true,
@@ -53,8 +54,12 @@ export const ghostPos = (s) => ({ x: PX + 6, y: s.p.y - 6 });
 export function draw(ctx, s) {
   ctx.fillStyle = '#241c3a'; ctx.fillRect(0, 0, W, H);
   const off = s.dist;
-  ctx.fillStyle = '#3a3160'; for (let i = -1; i < 5; i++) { const x = i * 64 - (off * 0.2) % 64; ctx.fillRect(x, GY - 36, 28, 36); ctx.fillRect(x + 8, GY - 52, 14, 16); }
+  nightSky(ctx, W, 80, off);
+  skyline(ctx, W, GY - 8, off, { step: 40, h0: 44, h1: 26, speed: 0.18, body: '#3a3160', roof: '#4a3a78' });
+  skyline(ctx, W, GY + 2, off, { step: 28, h0: 18, h1: 12, speed: 0.45, body: '#2a2448', roof: '#6a4a32', win: '#ffb060' });
   ctx.fillStyle = '#2a6a5a'; ctx.fillRect(0, GY, W, H - GY); ctx.fillStyle = '#3a8a72'; ctx.fillRect(0, GY, W, 4);
+  grass(ctx, W, GY + 6, off);
+  ctx.fillStyle = '#fbf1e0'; for (let i = -1; i < 8; i++) { const x = i * 28 - (off % 28); ctx.fillRect(x, GY + 16, 10, 2); }
   for (const o of s.obs) {
     if (o.type === 'gap') { ctx.fillStyle = '#1a3050'; ctx.fillRect(o.x, GY, o.w, H - GY); ctx.fillStyle = '#4fc3e8'; ctx.fillRect(o.x, GY, o.w, 3); }
     else if (o.type === 'treat' && !o.got) bone(ctx, o.x, o.y);

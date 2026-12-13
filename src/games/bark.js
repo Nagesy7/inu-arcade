@@ -3,6 +3,7 @@
 // volley (aimed pebbles + a ping-pong sweep of zig-zags) on Inu reload curves, swooping divers that peel off the wing
 // tips, a balloon whose value melts as it crosses, kennel shields, waves that start lower, extra life at 2000.
 import { rng, clamp } from '../core/rng.js';
+import { nightSky, skyline } from './scenery.js';
 export const META = { id: 'bark-invaders', title: 'BARK INVADERS', color: '#ff5d73', blurb: 'A rug-pull arrowhead fleet steps down, faster as it thins, while wing-tip divers swoop at you. One bark on screen at a time.', controls: 'Left/Right to move, Space / A to bark', inuMove: 'MEGA WOOF: hold A ~1s, release for a piercing blast (6s cooldown). Every 3rd wave a rug-pull whale boss joins the fleet.', classicNote: 'Original Inu rules at classic difficulty.' };
 export const W = 224, H = 256, COLS = 11, ROWS = 5, PY = 216, SHIELD_Y = 192, GROUND = 239;
 export const ROW_TYPE = ['drone', 'rug', 'rug', 'bear', 'bear'], TYPE_PTS = { drone: 40, rug: 25, bear: 15 }, TYPE_W = { drone: 8, rug: 11, bear: 12 };
@@ -151,6 +152,8 @@ const TYPE_COL = { drone: '#ff5dc8', rug: '#fbf1e0', bear: '#7ee08a' };
 const PLAYER = ['.1.......1...', '.11.....11...', '.111111111...', '11111111111..', '1111211121111', '1111111111111', '1111111111111', '1111111111111'];
 export function draw(ctx, s, now, P) {
   ctx.fillStyle = '#05040d'; ctx.fillRect(0, 0, W, H);
+  nightSky(ctx, W, 70, now * 12);
+  skyline(ctx, W, GROUND, now * 8, { h0: 22, h1: 12, body: '#14102a', roof: '#2a2048', speed: 0.08 });
   for (let i = 0; i < 30; i++) { ctx.fillStyle = i % 3 ? '#1a1838' : '#3a3666'; ctx.fillRect((i * 97 + 13) % W, 30 + ((i * 53) % 200), 1, 1); }
   for (const a of s.fleet) if (a.alive && !a.diving) P.blit(ctx, P.sprite('inv' + a.type + s.anim, SPR[a.type][s.anim], { 1: TYPE_COL[a.type] }, { outline: false }), box(a).x, a.y);
   if (s.diver) { const a = s.diver.a; P.blit(ctx, P.sprite('inv' + a.type + s.anim, SPR[a.type][s.anim], { 1: '#f2c14e' }, { outline: false }), s.diver.x, s.diver.y); }

@@ -1,6 +1,7 @@
 // STACK SHIFT — drop sliding slabs onto a tower of bunks. Overhang is sliced off. A perfect keeps the width.
 // Classic: A / Down drops. Inu: every third perfect, Bone Glue gives a little width back.
 import { blank, edge, pre, hurt, pop, fx } from './kit.js';
+import { nightSky, skyline } from './scenery.js';
 export const NAME = 'Stack Shift';
 export const META = {
   id: 'stack-shift', title: 'STACK SHIFT', short: 'STACK', color: '#8be9fd', buttons: 1, freePlay: true,
@@ -54,6 +55,8 @@ export function bot(s) {
 export const ghostPos = (s) => ({ x: s.cur.x + s.cur.w / 2, y: 80 });
 export function draw(ctx, s) {
   ctx.fillStyle = '#1b2140'; ctx.fillRect(0, 0, W, H);
+  nightSky(ctx, W, 90, s.t * 10);
+  skyline(ctx, W, 200, s.t * 8, { h0: 56, h1: 34, body: '#12152b', roof: '#2a2450', speed: 0.15 });
   ctx.fillStyle = '#12152b'; ctx.fillRect(0, 200, W, 56);
   ctx.save(); ctx.translate(0, Math.round(s.cam));
   s.stack.forEach((b, i) => { const y = s.base - i * BH; ctx.fillStyle = slabColor(i); ctx.fillRect(b.x, y, b.w, BH - 2); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(b.x, y, b.w, 2); if (i % 4 === 0) { ctx.fillStyle = '#f7f1e4'; ctx.fillRect(b.x + b.w / 2 - 6, y + 4, 12, 3); ctx.fillRect(b.x + b.w / 2 - 8, y + 3, 3, 5); ctx.fillRect(b.x + b.w / 2 + 5, y + 3, 3, 5); } });

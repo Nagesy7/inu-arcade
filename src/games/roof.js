@@ -3,6 +3,7 @@
 // Joystick sets the speed. A jumps or vaults. B slides on the ground and dashes in the air.
 // Not a licensed runner. Names, roofs and obstacles are Inu-made.
 import { blank, edge, pre, hurt, fx, pop, shiba, bone, label, rand, pick } from './kit.js';
+import { nightSky, skyline, kennel, grass, roofTiles, pigeon } from './scenery.js';
 
 export const NAME = 'Roofline Ruff';
 export const META = {
@@ -154,14 +155,20 @@ export const ghostPos = (g, live) => {
 export const applySkin = (s, skins = []) => { s.skin = skins.includes('gold') ? 'gold' : skins.includes('neon') ? 'neon' : null; return s; };
 
 export function draw(ctx, s) {
-  ctx.fillStyle = '#14102c'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#241848'; ctx.fillRect(0, 36, W, 90);
-  const par = s.dist * 0.25;
-  ctx.fillStyle = '#3a2868';
-  for (let i = -1; i < 6; i++) { const x = i * 52 - (par % 52); ctx.fillRect(x, 78, 28, 48); ctx.fillRect(x + 6, 64, 10, 16); }
+  ctx.fillStyle = '#100c24'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1c1440'; ctx.fillRect(0, 28, W, 70);
+  ctx.fillStyle = '#2a1c58'; ctx.fillRect(0, 98, W, GY - 98);
+  nightSky(ctx, W, 90, s.dist);
+  skyline(ctx, W, 118, s.dist, { step: 46, h0: 40, h1: 24, speed: 0.12, body: '#241848', roof: '#3a2868' });
+  skyline(ctx, W, GY - 8, s.dist, { step: 38, h0: 28, h1: 16, speed: 0.4, body: '#3a2a55', roof: '#5a4030', win: '#ffb060', win2: '#7ec8ea' });
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 78 - s.dist * 0.55) % (W + 30) + W + 30) % (W + 30) - 16;
+    kennel(ctx, x, GY - 22);
+  }
+  for (let i = 0; i < 3; i++) pigeon(ctx, ((i * 96 - s.dist * 0.7) % (W + 24) + W + 24) % (W + 24) - 8, 44 + i * 12, s.frame + i * 5);
   ctx.fillStyle = '#2a6a48'; ctx.fillRect(0, GY, W, H - GY);
-  ctx.fillStyle = '#3d8a58'; ctx.fillRect(0, GY, W, 4);
-  ctx.fillStyle = '#6a4a32'; ctx.fillRect(0, GY + 4, W, 6);
+  roofTiles(ctx, W, GY, s.dist);
+  grass(ctx, W, GY + 8, s.dist * 1.15);
   if (s.inu) {
     for (const o of s.obs) {
       if (o.cleared || (o.type !== 'line' && o.type !== 'bench') || o.x < PX || o.x > PX + 90) continue;
@@ -170,26 +177,35 @@ export function draw(ctx, s) {
   }
   for (const o of s.obs) {
     if (o.x > W + 20 || o.x + o.w < -8) continue;
-    if (o.type === 'gap') { ctx.fillStyle = '#1a1030'; ctx.fillRect(o.x, GY, o.w, H - GY); ctx.fillStyle = '#4a3068'; ctx.fillRect(o.x, GY + 8, o.w, 3); }
-    else if (o.type === 'treat' && !o.got) bone(ctx, o.x, o.y);
+    if (o.type === 'gap') {
+      ctx.fillStyle = '#120a22'; ctx.fillRect(o.x, GY, o.w, H - GY);
+      ctx.fillStyle = '#4a3068'; ctx.fillRect(o.x, GY + 6, o.w, 2);
+      ctx.fillStyle = '#7ec8ea'; ctx.fillRect(o.x + 4, GY + 14, 3, 2); ctx.fillRect(o.x + o.w - 10, GY + 20, 3, 2);
+    } else if (o.type === 'treat' && !o.got) bone(ctx, o.x, o.y);
     else if (o.type === 'wall') {
       ctx.fillStyle = '#c4a574'; ctx.fillRect(o.x, GY - o.h, o.w, o.h);
-      ctx.fillStyle = '#8a6238'; ctx.fillRect(o.x + 3, GY - 28, 8, 18);
-      ctx.fillStyle = '#f2c14e'; ctx.fillRect(o.x + 2, GY - o.h + 4, o.w - 4, 3);
+      ctx.fillStyle = '#8a6238'; ctx.fillRect(o.x + 2, GY - o.h + 8, o.w - 4, 2); ctx.fillRect(o.x + 2, GY - 28, o.w - 4, 2);
+      ctx.fillStyle = '#3a2a22'; ctx.fillRect(o.x + 3, GY - 22, 8, 14);
+      ctx.fillStyle = '#7ec8ea'; ctx.fillRect(o.x + 4, GY - 20, 3, 3); ctx.fillRect(o.x + 8, GY - 20, 2, 3);
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(o.x + 1, GY - o.h + 2, o.w - 2, 3);
+      ctx.fillStyle = '#6a4024'; ctx.fillRect(o.x + o.w - 3, GY - o.h - 6, 2, 6);
     } else if (o.type === 'line') {
-      ctx.fillStyle = '#d7d0ea'; ctx.fillRect(o.x, GY - o.h, 1, o.h);
-      ctx.fillStyle = '#ff9ad0'; ctx.fillRect(o.x - 6, GY - o.h + 6, 8, 5);
-      ctx.fillStyle = '#fbf1e0'; ctx.fillRect(o.x + 2, GY - o.h + 14, 7, 4);
+      ctx.fillStyle = '#8a7a68'; ctx.fillRect(o.x, GY - o.h, 2, o.h);
+      ctx.fillStyle = '#d7d0ea'; ctx.fillRect(o.x - 1, GY - o.h, 1, 4);
+      ctx.fillStyle = '#ff9ad0'; ctx.fillRect(o.x - 7, GY - o.h + 5, 8, 4);
+      ctx.fillStyle = '#7ec8ea'; ctx.fillRect(o.x + 1, GY - o.h + 11, 7, 3);
+      ctx.fillStyle = '#fbf1e0'; ctx.fillRect(o.x - 5, GY - o.h + 16, 6, 3);
     } else if (o.type === 'low') {
       ctx.fillStyle = '#3a6a9a'; ctx.fillRect(o.x, GY - o.h, o.w, o.h);
-      ctx.fillStyle = '#7ec8ea'; ctx.fillRect(o.x + 4, GY - o.h + 2, 4, 4);
-    } else if (o.type === 'bird') {
-      ctx.fillStyle = '#2a2438'; ctx.fillRect(o.x, o.y, 10, 6);
-      ctx.fillStyle = '#6a6480'; ctx.fillRect(o.x - 3, o.y + 2, 4, 2);
-      ctx.fillStyle = '#f2c14e'; ctx.fillRect(o.x + 7, o.y + 2, 2, 2);
-    } else if (o.type === 'bench') {
-      ctx.fillStyle = '#a86838'; ctx.fillRect(o.x, GY - o.h, o.w, 5);
-      ctx.fillStyle = '#6a4024'; ctx.fillRect(o.x + 2, GY - o.h + 5, 3, o.h - 5); ctx.fillRect(o.x + o.w - 5, GY - o.h + 5, 3, o.h - 5);
+      ctx.fillStyle = '#c4a574'; ctx.fillRect(o.x, GY - o.h - 3, 2, o.h + 3); ctx.fillRect(o.x + o.w - 2, GY - o.h - 3, 2, o.h + 3);
+      ctx.fillStyle = '#7ec8ea'; ctx.fillRect(o.x + 4, GY - o.h + 2, 4, 3); ctx.fillRect(o.x + 12, GY - o.h + 2, 4, 3);
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(o.x + o.w / 2 - 1, GY - o.h - 5, 2, 3);
+    } else if (o.type === 'bird') pigeon(ctx, o.x, o.y, s.frame);
+    else if (o.type === 'bench') {
+      ctx.fillStyle = '#a86838'; ctx.fillRect(o.x, GY - o.h, o.w, 4);
+      ctx.fillStyle = '#e8c8a0'; ctx.fillRect(o.x + 2, GY - o.h + 1, o.w - 4, 1);
+      ctx.fillStyle = '#6a4024'; ctx.fillRect(o.x + 2, GY - o.h + 4, 3, o.h - 4); ctx.fillRect(o.x + o.w - 5, GY - o.h + 4, 3, o.h - 4);
+      ctx.fillStyle = '#c4523a'; ctx.fillRect(o.x + 8, GY - o.h - 3, 8, 3);
     }
   }
   const p = s.p;

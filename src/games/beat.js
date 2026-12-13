@@ -1,6 +1,7 @@
 // BEAT LANES — four lanes of notes. Left, Down, Up and Right each own a lane. Hit the line in time.
 // Classic: timing and a miss meter. Inu: Howl (A) catches every lane's nearest note, on a cooldown.
 import { blank, edge, pre, fx, label } from './kit.js';
+import { stands } from './scenery.js';
 export const NAME = 'Beat Lanes';
 export const LANES = 4, LC = ['#ff5d73', '#f2c14e', '#5fd37a', '#4fc3e8'];
 export const LANE_KEY = ['left', 'down', 'up', 'right'];
@@ -62,6 +63,7 @@ export function draw(ctx, s) {
   if (s.combo > 1) label(ctx, s.combo + ' CHAIN', W / 2, 36, '#ff5dd3', 6, 'center');
   if (s.song < 0) label(ctx, String(Math.ceil(-s.song)), W / 2, 100, '#fbf1e0', 16, 'center');
   if (s.jT > 0) label(ctx, s.judge, W / 2, HIT_Y - 28, s.judge === 'MISS' ? '#ff5d73' : '#fbf1e0', 8, 'center');
+  stands(ctx, W, H - 32, 12, s.song * 30);
   ctx.fillStyle = '#2a2340'; ctx.fillRect(10, H - 16, 204, 6); ctx.fillStyle = s.hp > 3 ? '#5fd37a' : '#ff5d73'; ctx.fillRect(10, H - 16, 204 * Math.max(0, s.hp) / 8, 6);
   if (s.inu) { ctx.fillStyle = s.howl <= 0 ? '#ff5dd3' : '#5a3a55'; ctx.fillRect(10, H - 24, 60 * (s.howl <= 0 ? 1 : 1 - s.howl / 8), 3); }
 }

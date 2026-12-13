@@ -2,6 +2,7 @@
 // Directions come from the cabinet stick or the arrows. There is no second stick drawn on the playfield.
 // Classic: pure steering. Inu: Bark Shed (A) drops the last three segments, on a cooldown, once you're long enough.
 import { blank, edge, pre, fx, label } from './kit.js';
+import { fence, grass } from './scenery.js';
 export const NAME = 'Coil';
 export const META = {
   id: 'coil', title: 'COIL', short: 'COIL', color: '#7bed9f', buttons: 1, freePlay: true,
@@ -55,6 +56,8 @@ export function bot(s) {
 export const ghostPos = (s) => ({ x: OX + s.body[0][0] * CELL + 6, y: OY + s.body[0][1] * CELL + 6 });
 export function draw(ctx, s) {
   ctx.fillStyle = '#10161c'; ctx.fillRect(0, 0, W, H);
+  fence(ctx, W, 22, s.t * 6);
+  grass(ctx, W, H - 8, s.t * 4);
   ctx.fillStyle = '#24343c'; ctx.fillRect(OX - 3, OY - 3, COLS * CELL + 6, ROWS * CELL + 6);
   ctx.fillStyle = '#162028'; ctx.fillRect(OX, OY, COLS * CELL, ROWS * CELL);
   ctx.fillStyle = '#1c2a32'; for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if ((x + y) % 2) ctx.fillRect(OX + x * CELL, OY + y * CELL, CELL, CELL);

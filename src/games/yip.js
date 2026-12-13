@@ -2,7 +2,8 @@
 // You and three AI pups play short rounds: a shrinking plank, a treat dash, and a bone-dodge.
 // Last pup in the yard takes the crown, then a new pack arrives. Classic, Inu and Daily.
 // Joystick moves. A jumps. B bumps, dashes or ducks. Inu: a biscuit bell freezes the pack.
-import { blank, edge, pre, hurt, pop, shiba, bone, label, rand } from './kit.js';
+import { blank, edge, pre, hurt, pop, fx, shiba, bone, label, rand } from './kit.js';
+import { clouds, fence, kennel, grass } from './scenery.js';
 
 export const NAME = 'Yip Crown';
 export const META = {
@@ -66,7 +67,7 @@ function shove(s, a, b) {
   b.x = Math.max(16, Math.min(240, b.x + dir * 26));
   b.vx = dir * 90; a.cd = 0.42;
   if (!a.ai) { s.stats.bumps++; s.score += 30; }
-  s.ev.push('hit');
+  s.ev.push('hit'); fx(s, b.x, b.y - 10, '#fbf1e0', 5);
 }
 
 function wishAI(s, p, i) {
@@ -157,7 +158,7 @@ export function step(s, dt, inp = {}) {
       for (const p of s.pups) {
         if (p.out || Math.abs(p.x - t.x) > 12 || Math.abs(p.y - t.y) > 16) continue;
         t.on = false; t.t = 0.85; p.got++;
-        if (!p.ai) { s.stats.treats++; s.score += 20; s.ev.push('pow'); }
+        if (!p.ai) { s.stats.treats++; s.score += 20; s.ev.push('pow'); pop(s, t.x, t.y - 10, '+20', '#ff9ad0'); fx(s, t.x, t.y, '#ff9ad0', 4); }
       }
     }
   } else if (s.kind === 'dodge') {
@@ -208,9 +209,14 @@ export const applySkin = (s, skins = []) => { s.skin = skins.includes('gold') ? 
 export function draw(ctx, s) {
   ctx.fillStyle = '#1a1438'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#243058'; ctx.fillRect(0, 28, W, 70);
+  clouds(ctx, W, s.t * 18, 36, '#3a4a78');
+  ctx.fillStyle = '#f6e7b8'; ctx.fillRect(W - 34, 34, 7, 7); ctx.fillRect(W - 32, 32, 3, 2);
+  for (let i = 0; i < 3; i++) kennel(ctx, 18 + i * 78, 86);
   ctx.fillStyle = '#6a8a4a'; ctx.fillRect(0, 98, W, H - 98);
+  fence(ctx, W, 100, s.t * 8);
   ctx.fillStyle = '#c4a574'; ctx.fillRect(0, 98, W, 8); ctx.fillRect(0, 98, 6, GY - 98); ctx.fillRect(W - 6, 98, 6, GY - 98);
   ctx.fillStyle = '#2f6a40'; ctx.fillRect(8, GY, W - 16, H - GY);
+  grass(ctx, W, GY + 4, s.t * 12);
   if (s.kind === 'platform' || s.phase === 'banner') {
     const w = s.plat, x = 128 - w / 2;
     ctx.fillStyle = '#a86838'; ctx.fillRect(x, GY - 6, w, 8);

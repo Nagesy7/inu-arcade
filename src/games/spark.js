@@ -2,6 +2,7 @@
 // The button is a paw, not a round token. Sparks exist only inside the shift: they are the score, not a currency.
 // Classic: A barks, Left/Right pick a machine, B builds it. Inu: every 8th bark in a rush counts double.
 import { blank, edge, pre, fx, pop, label } from './kit.js';
+import { kennel } from './scenery.js';
 export const NAME = 'Spark Factory';
 export const BUTTON = { kind: 'paw', label: 'BARK' };
 export const SHIFT = 120;
@@ -74,6 +75,9 @@ export function drawPaw(ctx, cx, cy, pulse) {
 }
 export function draw(ctx, s) {
   ctx.fillStyle = '#17142a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3a3058'; ctx.fillRect(0, 48, W, 3);
+  for (let x = 18; x < W; x += 32) { ctx.fillRect(x, 42, 2, 8); ctx.fillStyle = s.frame % 20 < 10 ? '#f2c14e' : '#ff9ad0'; ctx.fillRect(x - 1, 40, 4, 2); ctx.fillStyle = '#3a3058'; }
+  kennel(ctx, 8, 70);
   label(ctx, fmt(s.bank) + ' SPARKS', W / 2, 22, '#fbf1e0', 8, 'center');
   label(ctx, fmt(rateOf(s)) + '/s  ' + perBark(s) + '/BARK', W / 2, 34, '#c8bce8', 6, 'center');
   const m = Math.floor(s.time / 60), sec = Math.floor(s.time % 60);
