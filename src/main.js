@@ -1,6 +1,6 @@
 // Inu Arcade runtime: router, fixed-step loop, lobby hall, cabinet state machine (title/attract/play/over/initials/results).
 import { createInput } from './core/input.js';
-import { sfx, unlockAudio, isMuted, setMuted, setMusic, audioState, musicTrack, musicVolume, setMusicVolume } from './core/audio.js';
+import { sfx, unlockAudio, isMuted, setMuted, setMusic, audioState, musicTrack, musicVolume, setMusicVolume, playJingle } from './core/audio.js';
 import * as AMB from './core/ambient.js'; import * as EV from './core/daily.js'; import * as FEED from './core/feed.js';
 import { gbcScale, gbcShell, GBC_SCREEN } from './core/layout.js';
 import * as JOY from './core/joystick.js'; import * as GPAD from './core/gamepad.js'; import * as SHOP from './core/shop.js';
@@ -12,11 +12,11 @@ import { simWallet, pendingWallet, kibblePayWallet, setWallet, wallet } from './
 import { drawInuAvatar } from './vendor/inu-avatar.js';
 import { normalizeProfile } from './vendor/profile-schema.js';
 import * as Chomp from './games/chomp.js'; import * as Bark from './games/bark.js'; import * as Crossing from './games/crossing.js'; import * as Breaker from './games/breaker.js'; import * as Street from './games/street.js'; import * as Pawfu from './games/pawfu.js'; import * as Digger from './games/digger.js'; import * as Pip from './games/pip.js'; import * as V from './core/verse.js'; import * as Scuffle from './games/shiba.js';
-import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js'; import * as Fud from './games/fud.js';
-import * as Guide from './core/guide.js'; import * as Stars from './core/stars.js';
-import { openPanel, closePanel, panelOpen, showResults, showScores, showPrizes, showProfile, showRescue, refreshPurse, showAchievements, showSettings, showToday } from './ui.js';
+import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js'; import * as Fud from './games/fud.js'; import * as Zoomie from './games/zoomie.js';
+import * as Guide from './core/guide.js'; import * as Stars from './core/stars.js'; import * as Assist from './core/assist.js'; import * as Juice from './core/juice.js'; import * as Card from './core/card.js';
+import { openPanel, closePanel, panelOpen, showResults, showScores, showPrizes, showProfile, showRescue, refreshPurse, showAchievements, showSettings, showToday, showPlayerCard } from './ui.js';
 
-export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark, 'fud-swarm': Fud };
+export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark, 'fud-swarm': Fud, 'zoomie-goals': Zoomie };
 export const RESCUE_URL = 'https://inu-rescue.vercel.app';
 const $ = (q) => document.querySelector(q);
 const cv = $('#screen'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -84,7 +84,7 @@ function fit() { const app = $('#app'), gbc = $('#gbc'), bar = $('#bar'), cs = g
     if (nt === rt && nb === rb) break; rt = nt; rb = nb; }
   app.style.setProperty('--rt', rt + 'px'); app.style.setProperty('--rb', rb + 'px'); gbc.style.setProperty('--u', gw / 100 + 'px'); bar.style.maxWidth = Math.max(gw, Math.min(vw - 12, 720)) + 'px';
   const st = $('#stage'), bw = Math.floor(gw * GBC_SCREEN), bh = Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
-  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, ...b }; }
+  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, ...b }; fitHowto(); }
 // Portrait stays the main layout. A sideways phone still plays: the shell scales down to the short side,
 // and a small dismissible hint (localStorage) asks to turn upright. Play is not paused.
 const lockPortrait = () => { try { const o = screen.orientation; if (o?.lock) o.lock('portrait').catch(() => {}); } catch {} };
@@ -134,23 +134,28 @@ export const CABS = [
   { id: 'coil', title: Coil.META.title, short: Coil.META.short, color: Coil.META.color },
   { id: 'spark-factory', title: Spark.META.title, short: Spark.META.short, color: Spark.META.color },
   { id: 'fud-swarm', title: Fud.META.title, short: Fud.META.short, color: Fud.META.color },
-].map((c, i) => ({ ...c, x: 4 + i * 31 })); // original row, free-play wing, then FUD Swarm. The camera follows the Shiba.
-const CW = 28, CY = 30, CH = 62, FLOOR_Y = 100, COUNTER = { x: 672, y: 150, w: 66, h: 34 }, BOARD = { x: 674, y: 22, w: 66, h: 54 };
+  { id: 'zoomie-goals', title: Zoomie.META.title, short: Zoomie.META.short, color: Zoomie.META.color },
+].map((c, i) => ({ ...c, x: 4 + i * 31 })); // pitch 31. The camera follows the Shiba. Furniture sits past the last cabinet.
+const CW = 28, CY = 30, CH = 62, FLOOR_Y = 100;
+const FURN = 4 + CABS.length * 31 + 22;
+const COUNTER = { x: FURN, y: 150, w: 66, h: 34 }, BOARD = { x: FURN + 2, y: 22, w: 66, h: 54 };
+const CARD = { x: FURN + 78, y: 146, w: 58, h: 42 }, PLAQUE = { x: FURN + 78, y: 40, w: 58, h: 34 };
 export function cabRect(c) { return { x: c.x, y: CY, w: CW, h: CH }; }
 function setRes(w, h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; ctx.imageSmoothingEnabled = false; fit(); } }
 // The hall is wider than the handheld screen. The screen shows a 240x216 (10:9) window that follows the Shiba (A.lobbyCam).
-export const HALL_W = 760, VIEW_W = 240;
+export const HALL_W = Math.ceil((PLAQUE.x + PLAQUE.w + 18) / 12) * 12, VIEW_W = 240;
 export const lobbyCam = (x) => Math.round(Math.max(0, Math.min(HALL_W - VIEW_W, x - VIEW_W / 2)));
 function toLobby(push = true) { setRes(VIEW_W, 216); document.body.classList.remove('twobtn', 'threebtn'); if (push) history.pushState({}, '', '/'); A.scene = 'lobby'; A.cab = null; hideHowto(false); syncHelp(); A.lobby ||= { x: 192, y: 150, face: 'down', walk: 0, target: null, pending: null, t: 0 }; document.title = 'Inu Arcade · Shiba-powered retro cabinets'; }
-function lobbyTargets() { return [...CABS.map((c) => ({ kind: 'cab', id: c.id, x: c.x + CW / 2, y: FLOOR_Y + 8, label: c.title })), { kind: 'prizes', x: COUNTER.x + COUNTER.w / 2, y: COUNTER.y - 10, label: 'PRIZE COUNTER' }, { kind: 'scores', x: BOARD.x + BOARD.w / 2, y: FLOOR_Y + 8, label: 'HI-SCORE BOARD' }]; }
+function lobbyTargets() { return [...CABS.map((c) => ({ kind: 'cab', id: c.id, x: c.x + CW / 2, y: FLOOR_Y + 8, label: c.title })), { kind: 'prizes', x: COUNTER.x + COUNTER.w / 2, y: COUNTER.y - 10, label: 'PRIZE COUNTER' }, { kind: 'scores', x: BOARD.x + BOARD.w / 2, y: FLOOR_Y + 8, label: 'HI-SCORE BOARD' }, { kind: 'card', x: CARD.x + CARD.w / 2, y: CARD.y - 8, label: 'PLAYER CARD' }]; }
 function nearTarget(L) { return lobbyTargets().find((t) => Math.abs(t.x - L.x) < 18 && Math.abs(t.y - L.y) < 16); }
-function activate(t) { if (!t) return; sfx('select'); if (t.kind === 'cab') go(t.id); else if (t.kind === 'prizes') showPrizes(); else if (t.kind === 'scores') showScores(); }
+function activate(t) { if (!t) return; sfx('select'); if (t.kind === 'cab') go(t.id); else if (t.kind === 'prizes') showPrizes(); else if (t.kind === 'scores') showScores(); else if (t.kind === 'card') showPlayerCard(); }
 function updateLobby(dt, inp) {
   const L = A.lobby; L.t += dt; let dx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
   if (dx || dy) { L.target = null; L.pending = null; }
   else if (L.target) { const vx = L.target.x - L.x, vy = L.target.y - L.y, d = Math.hypot(vx, vy); if (d < 2) { L.target = null; if (L.pending) { const p = L.pending; L.pending = null; activate(p); return; } } else { dx = vx / d; dy = vy / d; } }
   if (dx || dy) { const m = Math.hypot(dx, dy), sp = 80 * dt; let nx = Math.max(10, Math.min(HALL_W - 10, L.x + (dx / m) * sp)), ny = Math.max(FLOOR_Y + 6, Math.min(208, L.y + (dy / m) * sp));
     if (nx > COUNTER.x - 6 && nx < COUNTER.x + COUNTER.w + 6 && ny > COUNTER.y - 2 && ny < COUNTER.y + COUNTER.h + 12) { nx = L.x; ny = L.y; }
+    if (nx > CARD.x - 6 && nx < CARD.x + CARD.w + 6 && ny > CARD.y - 2 && ny < CARD.y + CARD.h + 12) { nx = L.x; ny = L.y; }
     L.x = nx; L.y = ny; L.walk += dt; L.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'; } else L.walk = 0;
   if (inp.pressed.has('a') || inp.pressed.has('start')) activate(nearTarget(L));
 }
@@ -180,6 +185,7 @@ function drawLobby(now) {
   const C = COUNTER; ctx.fillStyle = '#7a4a22'; ctx.fillRect(C.x, C.y, C.w, C.h); ctx.fillStyle = '#a06a32'; ctx.fillRect(C.x, C.y, C.w, 5); ctx.fillStyle = '#5fd37a'; ctx.fillRect(C.x - 2, C.y - 30, C.w + 4, 12);
   text('PRIZES', C.x + C.w / 2, C.y - 28, '#1a1424', 8, 'center', false); for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#ff5d73', '#f2c14e', '#4fc3e8', '#9b59d6'][i]; ctx.fillRect(C.x + 6 + i * 15, C.y - 13, 9, 9); }
   PIX.blitC(ctx, PIX.sprite('ticket', ['tttttt', 't.tt.t', 'tttttt'], { t: '#ff5d73' }), C.x + C.w / 2, C.y + 20, 2);
+  drawPlayerCard(now);
   // idle crowd of pups (cosmetic; wanders the floor, gathers and cheers at the Daily Event cabinet)
   stepCrowd(now, lvl, ev); AMB.drawCrowd(ctx, A.crowd, now, PIX, lvl);
   // player
@@ -217,6 +223,19 @@ function drawAliveBands(now, ev) { const VW = VIEW_W, done = EV.doneToday(A.purs
   ctx.fillText(done ? `EVENT DONE · NEW ONE AT MIDNIGHT SYDNEY` : `TODAY: ${ev.short} = +${ev.bones} BONES`, 11, BAND_TOP.y + 1, VW - 14);
   const L = feedLines(), k = A.reduced ? 0 : Math.floor(now / 3.5) % L.length, l = L[k] || L[0];
   ctx.fillStyle = '#000000a0'; ctx.fillRect(0, BAND_FEED.y, VW, BAND_FEED.h); ctx.fillStyle = l.c; ctx.textAlign = 'center'; ctx.fillText(l.t, VW / 2, BAND_FEED.y + 2, VW - 6); ctx.textAlign = 'left'; }
+function drawPlayerCard() {
+  const on = Card.champion(A.stars);
+  const P = PLAQUE;
+  ctx.fillStyle = on ? '#3a2c08' : '#1a1430'; ctx.fillRect(P.x, P.y, P.w, P.h);
+  ctx.strokeStyle = on ? '#f2c14e' : '#3a3058'; ctx.lineWidth = 2; ctx.strokeRect(P.x + 1, P.y + 1, P.w - 2, P.h - 2);
+  text(on ? 'CHAMP' : 'LOCK', P.x + P.w / 2, P.y + 4, on ? '#f2c14e' : '#6a5a8a', 5, 'center', false);
+  text(on ? 'CABINET' : 'STARS', P.x + P.w / 2, P.y + 14, on ? '#fff6c0' : '#8a7ac4', 5, 'center', false);
+  if (on) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(P.x + P.w / 2 - 2, P.y + 26, 4, 4); }
+  const K = CARD;
+  ctx.fillStyle = '#1c3a5a'; ctx.fillRect(K.x, K.y, K.w, K.h); ctx.fillStyle = '#7ef0ff'; ctx.fillRect(K.x, K.y, K.w, 4);
+  text('CARD', K.x + K.w / 2, K.y + 8, '#7ef0ff', 5, 'center', false);
+  text('★' + Stars.total(A.stars), K.x + K.w / 2, K.y + 20, '#f2c14e', 5, 'center', false);
+}
 function drawCabinet(c, now, skin) {
   const { x } = c, y = CY, body = skin === 'gold' ? '#c9a24a' : skin === 'neon' ? '#141428' : '#2b2150', edge = skin === 'gold' ? '#f2d070' : c.color;
   ctx.fillStyle = '#00000066'; ctx.fillRect(x + 2, y + CH, CW, 5);
@@ -255,7 +274,28 @@ function drawStarter(now, cam) { const c = CABS.find((c) => c.id === Guide.START
 const modeKey = (C) => MET.boardKey(C.id, C.gmode);
 const ghostKey = (C) => 'inuarcade.ghost.v2.' + modeKey(C); // v2: old replays would desync on the remixed rules
 function syncHelp() { const b = $('#b-help'); if (b) b.hidden = A.scene !== 'cab'; }
-function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; h.hidden = false; }
+function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; h.hidden = false; fitHowto(); }
+function fitHowto() {
+  const h = $('#howto'), card = h?.querySelector('.howto-card'), stage = $('#stage');
+  if (!h || h.hidden || !card || !stage) return;
+  const maxW = Math.max(48, stage.clientWidth - 16), maxH = Math.max(48, stage.clientHeight - 16);
+  card.style.maxWidth = maxW + 'px'; card.style.maxHeight = maxH + 'px'; card.style.width = '100%';
+  let px = stage.clientWidth < 280 ? 9 : 11;
+  const tune = () => {
+    const tight = px <= 8;
+    card.style.fontSize = px + 'px';
+    card.style.lineHeight = tight ? '1.15' : '1.35';
+    card.style.padding = tight ? '8px 10px' : '12px 14px';
+    for (const p of card.querySelectorAll('p')) p.style.margin = tight ? '2px 0' : '';
+    const btn = card.querySelector('button');
+    if (btn) { btn.style.fontSize = px + 'px'; btn.style.padding = tight ? '3px 8px' : ''; btn.style.margin = tight ? '4px 0 0' : ''; btn.style.boxShadow = tight ? '2px 2px 0 #000' : ''; }
+  };
+  tune();
+  const tooBig = () => card.scrollHeight > card.clientHeight + 1 || card.scrollWidth > card.clientWidth + 1;
+  for (let i = 0; i < 20 && px > 6 && tooBig(); i++) { px = Math.round((px - 0.5) * 10) / 10; tune(); }
+  card.dataset.fitPx = String(px);
+  if (!fitHowto.armed) { fitHowto.armed = true; document.fonts?.ready?.then(() => fitHowto()).catch(() => {}); }
+}
 function hideHowto(mark) { const h = $('#howto'); if (h) h.hidden = true; if (mark && A.cab) Guide.markHowto(LS, A.cab.id); }
 function openCab(id) {
   const G = GAMES[id]; setRes(G.W, G.H); document.body.classList.toggle('twobtn', G.META.buttons >= 2); document.body.classList.toggle('threebtn', G.META.buttons === 3); A.scene = 'cab'; A.cab = { id, G, mode: 'title', t: 0, gmode: LS.getItem('inuarcade.mode') || 'classic', s: G.create(1), ini: [...A.initials], cur: 0, parts: [] };
@@ -263,11 +303,11 @@ function openCab(id) {
   document.title = `${G.META.title.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase())} · Inu Arcade`;
   syncHelp(); if (!Guide.howtoSeen(LS, id)) showHowto(id); else hideHowto(false);
 }
-function newRun(C, seed) { const mod = MET.modFor(C.gmode); const s = MET.applyMod(C.G.create(seed, { inu: C.gmode !== 'classic' }), mod); C.G.applySkin?.(s, A.purse.skins[C.id] || []); return { s, mod }; }
+function newRun(C, seed) { const mod = MET.modFor(C.gmode); const s = MET.applyMod(C.G.create(seed, { inu: C.gmode !== 'classic' }), mod); if (Assist.applies(LS, C.id)) s.lives = (s.lives || 1) + 1; C.G.applySkin?.(s, A.purse.skins[C.id] || []); return { s, mod }; }
 function startPlay() { const C = A.cab; hideHowto(true); Guide.markPlayed(LS); const seed = C.gmode === 'daily' ? MET.dailySeed(C.id) : (Math.random() * 1e9) | 0; const r = newRun(C, seed);
-  C.s = r.s; C.mod = r.mod; C.seed = seed; C.masks = []; C.runStart = Date.now(); C.mode = 'play'; C.t = 0; C.paused = false; C.parts = [];
+  C.s = r.s; C.mod = r.mod; C.seed = seed; C.masks = []; C.runStart = Date.now(); C.mode = 'play'; C.t = 0; C.paused = false; C.parts = []; C.assist = Assist.applies(LS, C.id);
   const g = loadGhost(C); C.ghost = g ? { g, s: MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod), ms: MET.decode(g.rle), i: 0 } : null;
-  sfx('start'); input.clear(); }
+  playJingle(C.id); input.clear(); }
 function loadGhost(C) { try { return JSON.parse(LS.getItem(ghostKey(C))); } catch { return null; } }
 function stepFx(C, dt) { const s = C.s;
   for (const f of s.fx.splice(0)) for (let i = 0; i < f.n; i++) { const a = Math.random() * 6.283, v = 20 + Math.random() * 70; C.parts.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, c: f.c, t: 0.4 + Math.random() * 0.4 }); }
@@ -281,13 +321,15 @@ function updateCab(dt, inp) {
   if (C.mode === 'attract') { const D = C.demo; const m = D.ms ? D.ms[D.i++] : null; G.step(C.s, dt * (D.mod?.speed || 1), D.ms ? MET.fromMask(m ?? 0) : G.bot(C.s)); C.s.fx.length = 0; C.s.pops.length = 0;
     if (P.has('a') || P.has('start')) return startPlay(); if (C.s.over || C.t > 25 || (D.ms && D.i >= D.ms.length)) { C.mode = 'title'; C.t = 0; } return; }
   if (C.mode === 'play') { if (P.has('start')) { C.paused = !C.paused; sfx('blip'); } if (C.paused) { setMusic(false); return; }
-    const m = MET.toMask(inp); C.masks.push(m); const gi = MET.fromMask(m); if (G.META.coop2p) gi.p2 = inp.p2; G.step(C.s, dt * (C.mod?.speed || 1), gi); if (G.META.coop2p) input.setP2(!!C.s.unranked); for (const e of C.s.ev) sfx(e); stepFx(C, dt);
+    const m = MET.toMask(inp); C.masks.push(m); const gi = MET.fromMask(m); if (G.META.coop2p) gi.p2 = inp.p2;
+    const spd = (C.mod?.speed || 1) * (C.assist ? Assist.SPEED : 1);
+    G.step(C.s, dt * spd, gi); if (G.META.coop2p) input.setP2(!!C.s.unranked); for (const e of C.s.ev) { sfx(e); Juice.pulse(e, { haptics: A.juice.haptics, reduced: A.reduced }); } stepFx(C, dt);
     if (C.ghost && !C.ghost.s.over && C.ghost.i < C.ghost.ms.length) { const gs = C.ghost.s; G.step(gs, dt * (C.ghost.g.mod?.speed || 1), MET.fromMask(C.ghost.ms[C.ghost.i++])); gs.fx.length = 0; gs.pops.length = 0; gs.ev.length = 0; }
     setMusic(true, Math.min(3, (C.s.level - 1) + (C.s.lives <= 1 ? 1 : 0) + (C.gmode !== 'classic' ? 1 : 0)), C.G.META.music || 'arcade');
     if (C.s.over) { C.mode = 'over'; C.t = 0; setMusic(false); input.setP2(false); C.final = C.s.unranked ? 0 : MET.finalScore(C.s.score, C.mod); // co-op 2P runs are unranked: no initials, ghost, tickets or prize submit
       V.post('inu-arcade:score', { cabinetId: C.id, score: C.final, mode: C.gmode, durationMs: Date.now() - (C.runStart || Date.now()) }); } return; } // UX-only toast for a framing Inu Verse
   stepFx(C, dt);
-  if (C.mode === 'over') { if (C.t > 2.2) { if (C.final > 0) { C.mode = 'initials'; C.ini = [...A.initials]; C.cur = 0; } else { C.mode = 'title'; } C.t = 0; } return; }
+  if (C.mode === 'over') { if (C.t > 2.2) { if (C.assist) return finishRun(); if (C.final > 0) { C.mode = 'initials'; C.ini = [...A.initials]; C.cur = 0; } else { C.mode = 'title'; } C.t = 0; } return; }
   if (C.mode === 'initials') {
     const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'; const ch = (d) => { const i = L.indexOf(C.ini[C.cur]); C.ini[C.cur] = L[(i + d + L.length) % L.length]; sfx('blip'); };
     if (P.has('up')) ch(1); if (P.has('down')) ch(-1); if (P.has('left') && C.cur > 0) { C.cur--; sfx('blip'); }
@@ -300,27 +342,38 @@ function startAttract(C) { C.mode = 'attract'; C.t = 0; const g = loadGhost(C);
   if (g) { C.s = MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod); C.demo = { ms: MET.decode(g.rle), i: 0, mod: g.mod, label: 'REPLAY: YOUR BEST RUN' }; }
   else { const r = newRun(C, (Math.random() * 1e9) | 0); C.s = r.s; C.demo = { ms: null, mod: r.mod, label: 'DEMO' }; } }
 function finishRun() {
-  const C = A.cab, key = modeKey(C), score = C.final; A.initials = C.ini.join(''); const entry = S.addScore(A.db, key, { name: A.initials, score, wallet: wallet().simulated ? null : wallet().address });
-  const all = S.board(A.db, key, 'all', Date.now(), 100), day = S.board(A.db, key, 'daily', Date.now(), 100);
-  const rank = all.findIndex((e) => e.name === entry.name) + 1, drank = day.findIndex((e) => e.name === entry.name) + 1;
-  const prev = loadGhost(C); let newGhost = false; if (!prev || score > (prev.score || 0)) { try { LS.setItem(ghostKey(C), JSON.stringify({ seed: C.seed, mode: C.gmode, mod: C.mod, score, rle: MET.encode(C.masks), at: Date.now() })); newGhost = true; C.hasGhost = null; } catch {} }
-  const ev = todayEvent(), hit = EV.qualifies(A.purse, ev, { game: C.id, mode: C.gmode, score }); // Daily Event: Bones bonus inside the run + day caps
-  const got = R.grant(A.purse, C.id, score, new Date(), hit ? ev.bones : 0); let evr = null;
+  const C = A.cab, key = modeKey(C), score = C.final;
+  const plan = Assist.settle({ assist: !!C.assist, unranked: !!C.s.unranked, freePlay: !!C.G.META.freePlay });
+  let rank = 0, drank = 0, entry = null, newGhost = false;
+  if (plan.board) {
+    A.initials = C.ini.join(''); entry = S.addScore(A.db, key, { name: A.initials, score, wallet: wallet().simulated ? null : wallet().address });
+    if (entry) {
+      const all = S.board(A.db, key, 'all', Date.now(), 100), day = S.board(A.db, key, 'daily', Date.now(), 100);
+      rank = all.findIndex((e) => e.name === entry.name) + 1; drank = day.findIndex((e) => e.name === entry.name) + 1;
+      const prev = loadGhost(C); if (plan.ghost && (!prev || score > (prev.score || 0))) { try { LS.setItem(ghostKey(C), JSON.stringify({ seed: C.seed, mode: C.gmode, mod: C.mod, score, rle: MET.encode(C.masks), at: Date.now() })); newGhost = true; C.hasGhost = null; } catch {} }
+    }
+  }
+  const ev = todayEvent(), hit = plan.event && EV.qualifies(A.purse, ev, { game: C.id, mode: C.gmode, score });
+  const got = plan.bones ? R.grant(A.purse, C.id, score, new Date(), hit ? ev.bones : 0) : { bones: 0, tickets: 0, bonus: 0 }; let evr = null;
   if (hit) { evr = EV.markDone(A.purse, ev); evr.bonus = got.bonus; evr.goal = ev.goal; A.cheer = 4; if (evr.cosmetic) A.profile.cosmetics = [...new Set([...(A.profile.cosmetics || []), evr.cosmetic.id])]; }
-  const ach = MET.evalAchievements(A.purse, { game: C.id, mode: C.gmode, score, level: C.s.level, stats: C.s.stats || {} });
-  const mastered = Stars.award(LS, { game: C.id, mode: C.gmode, score, level: C.s.level, stats: C.s.stats || {} }); A.stars = mastered.record; // cosmetic only: no Bones, tickets, or $KIBBLE
-  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr, stars: mastered.stars, starEarned: mastered.earned };
-  S.postScore(key, entry); showResults(C.id, C.result);
+  const run = { game: C.id, mode: C.gmode, score, level: C.s.level, stats: C.s.stats || {} };
+  const ach = plan.achievements ? MET.evalAchievements(A.purse, run) : [];
+  if (!plan.achievements && plan.bones) { A.purse.played ||= {}; A.purse.played[C.id] = (A.purse.played[C.id] || 0) + 1; }
+  const mastered = plan.stars ? Stars.award(LS, run) : { record: A.stars, earned: 0, stars: Stars.count(A.stars, C.id) };
+  if (plan.stars) A.stars = mastered.record; // cosmetic only, and never on an Assist run
+  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr, stars: mastered.stars, starEarned: mastered.earned, assist: !!C.assist };
+  if (plan.board && entry) S.postScore(key, entry); showResults(C.id, C.result);
   try { globalThis.InuProfile?.gameOver?.({ score }); } catch {} // guests: Hall of Fame / Kennel Chest prompt (kibble-pay /inu-profile.js)
-  // wallet-signed score -> kibble-pay prize board (only when signed in with a real wallet)
-  const w = wallet(); if (!C.G.META.freePlay && w?.submitScore && w.address) w.submitScore(C.id, score, Date.now() - (C.runStart || Date.now())).then((r) => note(r.ok ? 'Posted to the $KIBBLE prize board (wallet-signed).' : 'Prize board: ' + r.reason)).catch((e) => note('Prize board: ' + e.message));
+  // wallet-signed score -> kibble-pay prize board, cups and tournaments. Assist and free-play never post.
+  const w = wallet(); if (plan.prize && w?.submitScore && w.address) w.submitScore(C.id, score, Date.now() - (C.runStart || Date.now())).then((r) => note(r.ok ? 'Posted to the $KIBBLE prize board (wallet-signed).' : 'Prize board: ' + r.reason)).catch((e) => note('Prize board: ' + e.message));
   function note(m) { C.result.posted = m; const pn = document.getElementById('panel'); if (pn && !pn.hidden && pn.dataset.kind === 'results') document.getElementById('pbody').insertAdjacentHTML('beforeend', `<p class="small">${m.replace(/[<>&]/g, '')}</p>`); }
 }
 function drawHUD(C) { const s = C.s, G = C.G, W = G.W, H = G.H; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 20); const hi = Math.max(S.board(A.db, modeKey(C), 'all')[0]?.score || 0, MET.finalScore(s.score, C.mod));
   text('1UP', 8, 1, '#ff5d73', 8, 'left', false); text(String(s.score).padStart(6, '0'), 8, 10, '#fbf1e0', 8, 'left', false);
   text('HI-SCORE', W / 2 + 18, 1, '#ff5d73', 8, 'center', false); text(String(hi).padStart(6, '0'), W / 2 + 18, 10, '#fbf1e0', 8, 'center', false);
   text(C.gmode === 'classic' ? 'CLASSIC' : C.gmode === 'daily' ? 'DAILY' : 'INU', W - 4, 2, C.gmode === 'classic' ? '#8a7ac4' : '#ff5d73', 5, 'right', false); if (C.mod) text('x' + C.mod.mult, W - 4, 11, '#f2c14e', 5, 'right', false);
-  for (let i = 0; i < Math.min(5, s.lives - 1); i++) { ctx.fillStyle = '#e8892e'; ctx.fillRect(8 + i * 11, H - 12, 8, 7); ctx.fillRect(8 + i * 11, H - 14, 2, 2); ctx.fillRect(14 + i * 11, H - 14, 2, 2); } }
+  for (let i = 0; i < Math.min(5, s.lives - 1); i++) { ctx.fillStyle = '#e8892e'; ctx.fillRect(8 + i * 11, H - 12, 8, 7); ctx.fillRect(8 + i * 11, H - 14, 2, 2); ctx.fillRect(14 + i * 11, H - 14, 2, 2); }
+  if (C.assist) { ctx.fillStyle = '#14304a'; ctx.fillRect(W - 46, H - 14, 40, 10); text('ASSIST', W - 26, H - 12, '#7ef0ff', 5, 'center', false); } }
 function centerBox(W, y, h) { ctx.fillStyle = '#000d'; ctx.fillRect(8, y, W - 16, h); ctx.strokeStyle = '#3a2a6a'; ctx.strokeRect(8.5, y + 0.5, W - 17, h - 1); }
 function sText(str, x, y, col, align = 'center') { ctx.font = '8px Silkscreen, monospace'; ctx.textAlign = align; ctx.textBaseline = 'top'; ctx.fillStyle = col; ctx.fillText(str, x, y); ctx.textAlign = 'left'; }
 function drawCab(now) {
@@ -334,6 +387,7 @@ function drawCab(now) {
     let y = 58; wrap(M.blurb, 40).forEach((l) => { sText(l, X, y, '#c8bce8'); y += 9; }); y += 4;
     MET.MODE_IDS.forEach((m, i) => { const on = m === C.gmode, bx = 8 + i * ((W - 16) / 3), bw = (W - 16) / 3 - 2; ctx.fillStyle = on ? (m === 'classic' ? '#6a52c4' : '#ff5d73') : '#1a1438'; ctx.fillRect(bx, y, bw, 13); text(m === 'daily' ? 'DAILY' : m === 'inu' ? 'INU' : 'CLASSIC', bx + bw / 2, y + 3, on ? '#fff' : '#6a5a9a', 6, 'center', false); });
     C.modeY = y; y += 18;
+    if (Assist.eligible(C.id)) { C.assistY = y; const on = !!A.assistOn; text(on ? 'ASSIST ON' : 'ASSIST OFF', X, y, on ? '#7ef0ff' : '#8a7ac4', 6, 'center'); y += 11; }
     const mod = MET.modFor(C.gmode); const info = C.gmode === 'classic' ? wrap(MET.MODES.classic.desc + ' ' + (M.classicNote || ''), 40) : wrap(M.inuMove, 40), modl = C.gmode === 'classic' ? [] : wrap(`WEEKLY: ${mod.name}. ${mod.desc}`, 40);
     info.forEach((l) => { sText(l, X, y, '#fbf1e0'); y += 9; }); modl.forEach((l) => { sText(l, X, y, '#f2c14e'); y += 9; }); if (C.gmode === 'daily') { sText(`TODAY'S SEED #${MET.dailySeed(C.id) % 100000}`, X, y, '#7ef0ff'); y += 9; }
     y += 6; text('TOP PUPS', X, y, '#f2c14e', 8, 'center'); y += 12;
@@ -345,6 +399,7 @@ function drawCab(now) {
     else sText(sp ? `SPONSOR: ${sp.name}` : 'FREE PLAY · SKILL PRIZES ONLY', X, H - 14, '#5a4a8a');
     return;
   }
+  if (!Juice.shakeOn(A.juice, A.reduced) && C.s) C.s.shake = 0;
   const sh = C.s.shake > 0 && C.mode === 'play' ? C.s.shake * 8 : 0; ctx.save(); if (sh) ctx.translate(Math.round((Math.random() - 0.5) * sh), Math.round((Math.random() - 0.5) * sh));
   G.draw(ctx, C.s, now, PIX);
   if (C.ghost && C.mode === 'play' && !C.ghost.s.over && G.ghostPos) { const gp = G.ghostPos(C.ghost.s, C.s); ctx.globalAlpha = 0.35; ctx.fillStyle = '#9fd0ff'; ctx.fillRect(gp.x - 5, gp.y - 5, 10, 10); ctx.globalAlpha = 0.7; ctx.font = '6px Silkscreen, monospace'; ctx.fillStyle = '#9fd0ff'; ctx.fillText('BEST', gp.x - 8, gp.y - 7); ctx.globalAlpha = 1; }
@@ -367,13 +422,17 @@ function bloom() { if (!A.crt || !canFilter) return; const bw = cv.width >> 1, b
 // ---------- canvas pointer (tap/click) ----------
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * cv.width, y: ((e.clientY - r.top) / r.height) * cv.height }; }
 cv.addEventListener('pointerdown', (e) => { unlockAudio(); if (panelOpen()) return; const p = toCanvas(e);
+  if (A.scene === 'lobby' && p.y <= 12 && p.x >= VIEW_W - 36) { sfx('select'); showPlayerCard(); return; }
   if (A.scene === 'lobby' && ((p.y >= BAND_TOP.y && p.y < BAND_TOP.y + BAND_TOP.h) || (p.y >= BAND_FEED.y && p.y < BAND_FEED.y + BAND_FEED.h))) { sfx('select'); showToday(); return; }
   if (A.scene === 'lobby') { p.x += A.lobbyCam || 0; const L = A.lobby; const c = CABS.find((c) => { const r = cabRect(c); return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h + 8; });
     const tg = lobbyTargets(); let t = c ? tg.find((t) => t.id === c.id) : null;
     if (!t && p.x >= COUNTER.x - 4 && p.x <= COUNTER.x + COUNTER.w + 4 && p.y >= COUNTER.y - 32 && p.y <= COUNTER.y + COUNTER.h) t = tg.find((t) => t.kind === 'prizes');
-    if (!t && p.x >= BOARD.x && p.y <= BOARD.y + BOARD.h) t = tg.find((t) => t.kind === 'scores');
+    if (!t && p.x >= BOARD.x && p.x <= BOARD.x + BOARD.w && p.y <= BOARD.y + BOARD.h) t = tg.find((t) => t.kind === 'scores');
+    if (!t && p.x >= CARD.x - 2 && p.x <= CARD.x + CARD.w + 2 && p.y >= CARD.y - 4 && p.y <= CARD.y + CARD.h) t = tg.find((t) => t.kind === 'card');
+    if (!t && p.x >= PLAQUE.x && p.x <= PLAQUE.x + PLAQUE.w && p.y >= PLAQUE.y && p.y <= PLAQUE.y + PLAQUE.h) t = tg.find((t) => t.kind === 'card');
     if (t) { L.target = { x: t.x, y: t.y }; L.pending = t; } else L.target = { x: p.x, y: Math.max(FLOOR_Y + 6, p.y) }; return; }
   if (A.scene === 'cab' && A.cab.mode === 'title' && p.y >= A.cab.modeY - 3 && p.y <= A.cab.modeY + 16) { const i = Math.max(0, Math.min(2, Math.floor((p.x - 8) / ((cv.width - 16) / 3)))); A.cab.gmode = MET.MODE_IDS[i]; LS.setItem('inuarcade.mode', A.cab.gmode); sfx('blip'); A.cab.t = 0; return; }
+  if (A.scene === 'cab' && A.cab.mode === 'title' && Assist.eligible(A.cab.id) && p.y >= (A.cab.assistY || -99) && p.y <= A.cab.assistY + 12) { A.setAssist(!A.assistOn); return; }
   if (A.scene === 'cab' && ['title', 'attract'].includes(A.cab.mode)) startPlay(); });
 for (const ev of ['keydown', 'touchstart', 'touchend', 'pointerup', 'click']) addEventListener(ev, unlockAudio, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) unlockAudio(); });
@@ -407,6 +466,10 @@ A.settings = JOY.loadSettings(LS);
 A.joy = JOY.createJoystick($('#pad'), () => JOY.joyMode(A.cab?.id, A.cab?.mode === 'play'));
 input.setJoystick(A.joy); A.joy.set(A.settings.joystick);
 A.setJoystick = (on) => { A.settings.joystick = !!on; JOY.saveSettings(LS, { joystick: !!on }); input.clear(); A.joy.set(!!on); A.walletUi?.save?.().catch?.(() => {}); };
+A.juice = Juice.load(LS);
+A.setJuice = (patch) => { A.juice = Juice.save(LS, { ...A.juice, ...patch }); sfx('blip'); };
+A.assistOn = Assist.enabled(LS);
+A.setAssist = (on) => { A.assistOn = !!on; Assist.setEnabled(LS, !!on); if (A.cab) A.cab.t = 0; sfx('blip'); };
 // Gamepads (Bluetooth / USB PS5, PS4, Xbox...): mapped onto the same virtual keys (see core/gamepad.js). Hot-plug events +
 // polling in frame(); with no pad connected poll() returns before touching navigator.getGamepads.
 { const toastEl = () => { let t = $('#gp-toast'); if (!t) { t = document.createElement('div'); t.id = 'gp-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); $('#stage').appendChild(t); } return t; };

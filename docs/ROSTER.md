@@ -88,6 +88,7 @@ Ten cabinets ported as original Inu games. They use the same title / hall / resu
 | `coil` | Coil | Bark shed drops the last three segments. Steer with the cabinet stick. |
 | `spark-factory` | Spark Factory | Rush bark. The button is a paw labelled BARK. |
 | `fud-swarm` | FUD Swarm | Steer a Shiba through endless FUD bots. Tricks fire on their own. A Zoom Dash, B Big Bark. Inu Mode: HODL HOWL. Restored after the Oct 19 revert. |
+| `zoomie-goals` | Zoomie Goals *(working name)* | A Shiba dribbles a kibble ball past FUD-bot defenders into a kennel. 2.5 minute score attack. A kick/pass, B dash. Inu: charged through-ball. Name check: no exact trademark for "Zoomie Goals" as a game (nearby marks are ZOOMIE the pet app, a pending ZOOMIES software filing, and unrelated GOALS word marks). |
 
 ## Build order
 
