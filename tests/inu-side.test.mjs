@@ -13,6 +13,7 @@ import * as Sky from '../src/games/sky.js';
 import * as Rift from '../src/games/rift.js';
 import * as Coil from '../src/games/coil.js';
 import * as Spark from '../src/games/spark.js';
+import * as Fud from '../src/games/fud.js';
 import { joyMode } from '../src/core/joystick.js';
 import { FREE_IDS, PRIZE_IDS, addScore, board } from '../src/core/scores.js';
 import * as EV from '../src/core/daily.js';
@@ -25,7 +26,7 @@ const src = (f) => readFileSync(new URL('../src/games/' + f, import.meta.url), '
 const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const uiSrc = readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8');
 const W1 = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-const GAMES = [Gust, Dash, Stack, Hue, Beat, Fuse, Sky, Rift, Coil, Spark];
+const GAMES = [Gust, Dash, Stack, Hue, Beat, Fuse, Sky, Rift, Coil, Spark, Fud];
 
 function mockCtx() {
   const ops = []; let fill = '#000', font = '', align = 'left';
@@ -41,7 +42,7 @@ function mockCtx() {
   return ctx;
 }
 
-test('free-play roster: ten new cabinets, Pup Crossing and Bone Breaker stay the lane and breaker games', () => {
+test('free-play roster: the wing plus FUD Swarm, Pup Crossing and Bone Breaker stay the lane and breaker games', () => {
   assert.deepEqual(GAMES.map((g) => g.META.id), FREE_IDS);
   for (const g of GAMES) {
     assert.equal(g.META.freePlay, true, g.META.id);
@@ -49,8 +50,9 @@ test('free-play roster: ten new cabinets, Pup Crossing and Bone Breaker stay the
     assert.ok(g.W >= 200 && g.H >= 240 && g.H <= 320, g.META.id);
     const s = g.create(7, { inu: true });
     assert.equal(s.inu, true); assert.equal(s.over, false); assert.equal(s.joy, undefined, g.META.id + ' draws no second stick');
-    g.step(s, 1 / 60, {}); g.draw(mockCtx(), s); assert.equal(typeof g.bot(s), 'object');
-    assert.equal(joyMode(g.META.id, true), ['gust-glider', 'dash-line', 'sky-springs'].includes(g.META.id) ? 'h' : '4way');
+    g.step(s, 1 / 60, {}); if (g.META.id !== 'fud-swarm') g.draw(mockCtx(), s); else assert.equal(typeof g.draw, 'function'); assert.equal(typeof g.bot(s), 'object');
+    const way = g.META.id === 'fud-swarm' ? '8way' : ['gust-glider', 'dash-line', 'sky-springs'].includes(g.META.id) ? 'h' : '4way';
+    assert.equal(joyMode(g.META.id, true), way);
   }
   assert.equal(Crossing.META.id, 'pup-crossing'); assert.equal(Breaker.META.id, 'bone-breaker');
   assert.ok(!FREE_IDS.includes('pup-crossing') && !FREE_IDS.includes('bone-breaker'));

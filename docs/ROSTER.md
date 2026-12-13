@@ -87,6 +87,7 @@ Ten cabinets ported as original Inu games. They use the same title / hall / resu
 | `rift-runner` | Rift Runner | The corner sign takes a swipe sooner. |
 | `coil` | Coil | Bark shed drops the last three segments. Steer with the cabinet stick. |
 | `spark-factory` | Spark Factory | Rush bark. The button is a paw labelled BARK. |
+| `fud-swarm` | FUD Swarm | Steer a Shiba through endless FUD bots. Tricks fire on their own. A Zoom Dash, B Big Bark. Inu Mode: HODL HOWL. Restored after the Oct 19 revert. |
 
 ## Build order
 

@@ -44,3 +44,10 @@ test('handheld: desktop keeps at least 1 CSS px per pixel exact; tiny phones fal
   const d = gbcScale(409, 366, 240, 216, 1); assert.ok(d.exact); assert.equal(d.s, 1);
   const se = gbcScale(285, 256, 224, 288, 2); assert.ok(!se.exact && se.h <= 256 && se.h > 240); });
 test('handheld: shell fits width and height (172% tall)', () => { assert.equal(gbcShell(378, 2000), 378); assert.equal(gbcShell(1440, 860), Math.floor(860 / 1.72)); });
+test('sideways phone: the shell height fits the leftover viewport', () => {
+  for (const [w, h] of [[844, 390], [932, 430]]) {
+    const chrome = 28, bar = 36, gw = gbcShell(w - 12, h - chrome - bar);
+    assert.ok(gw * 1.72 <= h - chrome - bar + 1, `${w}x${h} shell ${gw}`);
+    assert.ok(gw >= 96);
+  }
+});

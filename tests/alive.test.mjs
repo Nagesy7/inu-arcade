@@ -96,7 +96,7 @@ test('feed: local device feed = real non-house runs only, newest first, initials
   const now = Date.parse('2026-11-03T03:00:00Z');
   const db = { 'kibble-chomp': [{ name: 'INU', score: 3000, at: now - 1000, house: true }, { name: 'ZAC', score: 1200, at: now - 5000, wallet: W1 }],
     'bone-digger@inu': [{ name: 'ABC', score: 4000, at: now - 1000 }, { name: 'OLD', score: 1, at: now - 30 * 864e5 }], 'fud-swarm': [{ name: 'XXX', score: 5, at: now }] };
-  const l = FEED.localFeed(db, now); assert.deepEqual(l.map((e) => [e.who, e.game, e.mode]), [['ABC', 'bone-digger', 'inu'], ['ZAC', 'kibble-chomp', 'classic']]);
+  const l = FEED.localFeed(db, now); assert.deepEqual(l.map((e) => [e.who, e.game, e.mode]), [['XXX', 'fud-swarm', 'classic'], ['ABC', 'bone-digger', 'inu'], ['ZAC', 'kibble-chomp', 'classic']]);
   assert.ok(!JSON.stringify(l).includes(W1)); assert.deepEqual(FEED.localFeed({}, now), []); assert.deepEqual(FEED.localFeed(null, now), []);
 });
 test('ambient: FX levels honour reduced motion and Low FX; settings persist; reduced crowd stands still', () => {

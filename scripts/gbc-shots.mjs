@@ -12,7 +12,7 @@ for (const [name, w, h, touch, dpr] of [['390x844', 390, 844, true, 3], ['375x66
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: dpr }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   for (const g of G) {
     await p.goto(U + (g === 'hub' ? '/' : '/' + g + '/')); await p.waitForSelector('#inu-wallet-btn', { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(700);
-    if (name === '844x390') { const r = await p.evaluate(() => { const e = document.getElementById('rotate'); return getComputedStyle(e).display !== 'none' && document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#rotate') != null; }); ok(r, `${name} ${g}: rotate overlay covers landscape phone`);
+    if (name === '844x390') { const r = await p.evaluate(() => { const e = document.getElementById('upright'); const q = e?.getBoundingClientRect(); const shell = document.getElementById('gbc').getBoundingClientRect(); return { vis: !!e && !e.hidden && q.height > 0 && q.height < 80, fit: shell.top >= -1 && shell.bottom <= innerHeight + 1 }; }); ok(r.vis && r.fit, `${name} ${g}: small upright hint, shell fits`);
       if (g === 'hub' || g === 'kibble-chomp') { await p.screenshot({ path: `${D}${TAG}-${name}-${g}.png` }); n++; } continue; }
     const r = await p.evaluate(() => { const R = (e) => { if (!e || !e.offsetWidth || getComputedStyle(e).display === 'none') return null; const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; };
       const top = (e) => { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !!t && (t === e || e.contains(t)); };

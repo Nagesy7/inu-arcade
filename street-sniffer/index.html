@@ -30,10 +30,13 @@
 </head>
 <body>
 <div id="app">
+<div id="upright" hidden><span>Turn your phone upright for the best fit</span><button type="button" id="upright-x">OK</button></div>
 <div id="gbc" role="group" aria-label="Inu Arcade handheld">
   <div class="gbc-bezel">
-    <div class="gbc-strip"><i class="gbc-led" title="Power"></i><span>SHIBA PIXEL SCREEN</span></div>
-    <div id="stage"><div id="crtwrap"><canvas id="screen" width="384" height="216" aria-label="Inu Arcade game screen"></canvas></div></div>
+    <div class="gbc-strip"><i class="gbc-led" title="Power"></i><span>SHIBA PIXEL SCREEN</span><button type="button" id="b-help" class="gbc-help" aria-label="How to play" hidden>?</button></div>
+    <div id="stage"><div id="crtwrap"><canvas id="screen" width="384" height="216" aria-label="Inu Arcade game screen"></canvas></div>
+      <div id="howto" hidden><div class="howto-card"><p id="howto-ctl"></p><p id="howto-goal" class="goal"></p><p id="howto-inu" class="inu"></p><button type="button" class="btn gold" id="howto-ok">OK</button></div></div>
+    </div>
   </div>
   <div class="gbc-logo" aria-hidden="true"><b>INU</b> <span class="rb"><i>A</i><i>R</i><i>C</i><i>A</i><i>D</i><i>E</i></span></div>
   <div id="pad" aria-hidden="true">
@@ -56,7 +59,6 @@
 </div>
 </div>
 <div id="panel" hidden><div class="pbox"><button class="x" id="pclose" aria-label="Close">✕</button><div id="pbody"></div></div></div>
-<div id="rotate"><div><span class="rot-ico">📱↺</span><br>Rotate your phone upright<br>to play Inu Arcade</div></div>
 <script src="https://kibble-pay.vercel.app/inu-profile.js" data-game="inu-arcade" data-position="bottom-right" async></script>
 <script type="module" src="/src/main.js"></script>
 </body>

@@ -30,7 +30,7 @@ export const SFX = {
   start: () => seq([392, 523, 659, 784, 0, 659, 784], 0.07), ticket: () => seq([1175, 1568, 2093], 0.05, 'triangle', 0.08),
 };
 // one-shot limiter: per-SFX cooldown + max concurrent voices (chomp/march/bounce can fire every frame and used to stack into noise)
-const CD = { pump: 0.06, pop: 0.08, bone: 0.08, wobble: 0.25, thud: 0.15, hurry: 1, jab: 0.05, kick: 0.06, ko: 0.08, ouch: 0.15, tell: 0.12, open: 0.3, boss: 0.5, squeak: 0.1, dash: 0.15, hide: 0.1, honk: 0.12, splash: 0.15, chomp: 0.06, march: 0.08, bounce: 0.04, brick: 0.035, hit: 0.05, blip: 0.03, yip: 0.06, bigbark: 0.2, howl: 0.5, whirr: 0.1, catch: 0.08, sniff: 0.4, ping: 0.12, zoom: 0.4, wag: 0.06, boing: 0.06, kib: 0.045, rescue: 0.3, bell: 0.3, cart: 0.3, swim: 0.1, gust: 0.4, spit: 0.08, tink: 0.06, stomp: 0.05, warnbark: 0.4, rumble: 0.25, shove: 0.06, yap: 0.07, lob: 0.08, splat: 0.08, nip: 0.06, spin: 0.3, flopup: 0.2, flop: 0.2, roll: 0.08, bump: 0.12, crate: 0.08, drip: 0.5, spray: 0.4, surge: 0.5, picnic: 0.4, rally: 0.5, treat: 0.08, fight: 0.5, roundwin: 0.5, roundlose: 0.5, matchwin: 0.8 }, lastAt = {}; let ends = [];
+const CD = { pump: 0.06, pop: 0.08, bone: 0.08, wobble: 0.25, thud: 0.15, hurry: 1, jab: 0.05, kick: 0.06, ko: 0.08, ouch: 0.15, tell: 0.12, open: 0.3, boss: 0.5, squeak: 0.1, dash: 0.15, hide: 0.1, honk: 0.12, splash: 0.15, chomp: 0.06, march: 0.08, bounce: 0.04, brick: 0.035, hit: 0.05, blip: 0.03, yip: 0.06, bigbark: 0.2, howl: 0.5, whirr: 0.1, catch: 0.08, sniff: 0.4, ping: 0.12, zoom: 0.4, wag: 0.06, boing: 0.06, kib: 0.045, rescue: 0.3, bell: 0.3, cart: 0.3, swim: 0.1, gust: 0.4, spit: 0.08, tink: 0.06, stomp: 0.05, warnbark: 0.4, rumble: 0.25, shove: 0.06, yap: 0.07, lob: 0.08, splat: 0.08, nip: 0.06, spin: 0.3, flopup: 0.2, flop: 0.2, roll: 0.08, bump: 0.12, crate: 0.08, drip: 0.5, spray: 0.4, surge: 0.5, picnic: 0.4, rally: 0.5, treat: 0.08, fight: 0.5, roundwin: 0.5, roundlose: 0.5, matchwin: 0.8, toss: 0.12, zap: 0.15, whip: 0.15, ring: 0.2, spam: 0.2, swarm: 1, levelup: 0.3, bossdown: 0.5, revive: 0.5 }, lastAt = {}; let ends = [];
 export const MAX_VOICES = 10;
 export function gate(name, now, cd = CD[name] ?? 0.04, dur = 0.25) { ends = ends.filter((t) => t > now); if (ends.length >= MAX_VOICES || now - (lastAt[name] ?? -1e9) < cd) return false; lastAt[name] = now; ends.push(now + dur); return true; }
 export function sfx(name) { try { if (ac && !muted && gate(name, ac.currentTime)) SFX[name]?.(); } catch {} }
@@ -69,6 +69,7 @@ function tick() {
   if (mus.track === 'pip') return pipTick();
   if (mus.track === 'scuffle') return scuffleTick();
   if (mus.track === 'hall') return hallTick();
+  if (mus.track === 'fud') return fudTick();
   if (mus.track.startsWith('attract:')) return attractTick(mus.track.slice(8));
   while (mus.next < ac.currentTime + 0.12) { const i = mus.step % 16, bar = Math.floor(mus.step / 16) % 4, d = mus.next - ac.currentTime, I = mus.intensity;
     tone(mtof(BASS[i] - 12 + (bar === 3 ? 2 : 0)), mtof(BASS[i] - 12 + (bar === 3 ? 2 : 0)), sp * 0.8, 'triangle', 0.07, d);
@@ -154,7 +155,7 @@ const ATTRACT = { 'kibble-chomp': [57, [0, 3, 7, 10], 112, 'square'], 'bark-inva
   'bone-digger': [48, [0, 5, 7, 3], 88, 'sine'], 'pips-big-bark': [62, [0, 4, 7, 11], 126, 'square'], 'shiba-scuffle': [52, [0, 3, 7, 5], 116, 'sawtooth'],
   'gust-glider': [64, [0, 4, 7, 11], 132, 'triangle'], 'dash-line': [58, [0, 3, 7, 10], 140, 'square'], 'stack-shift': [55, [0, 5, 7, 12], 100, 'triangle'],
   'hue-flood': [60, [0, 2, 4, 7], 96, 'sine'], 'beat-lanes': [62, [0, 3, 7, 10], 108, 'square'], 'tile-fuse': [53, [0, 4, 7, 9], 90, 'triangle'],
-  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'] };
+  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'], 'fud-swarm': [50, [0, 3, 7, 10], 128, 'sawtooth'] };
 function attractTick(id) { const [root, sc, bpm, wave] = ATTRACT[id] || ATTRACT['kibble-chomp'], sp = 60 / bpm / 2; if (mus.next < ac.currentTime) mus.next = ac.currentTime + 0.05;
   while (mus.next < ac.currentTime + 0.15) { const i = mus.step % 16, bar = Math.floor(mus.step / 16) % 4, d = mus.next - ac.currentTime, tr = [0, 5, 3, 7][bar];
     if (i % 4 === 0) tone(mtof(root - 12 + tr), mtof(root - 12 + tr), sp * 1.8, 'triangle', 0.04, d);
@@ -162,3 +163,27 @@ function attractTick(id) { const [root, sc, bpm, wave] = ATTRACT[id] || ATTRACT[
     if (i % 4 === 2) noise(0.02, 0.008, d, 6000);
     mus.step++; mus.next += sp; }
   route = null; }
+
+// FUD Swarm: original driving D-dorian survival loop, plus the one-shots its events ask for.
+SFX.swarm = () => { seq([294, 0, 311, 0, 330], 0.07, 'sawtooth', 0.05); noise(0.25, 0.04, 0.05, 600); };
+SFX.ring = () => tone(1200, 900, 0.05, 'triangle', 0.035);
+SFX.toss = () => tone(500, 800, 0.05, 'triangle', 0.04);
+SFX.zap = () => { tone(1600, 400, 0.12, 'sawtooth', 0.04); };
+SFX.whip = () => noise(0.06, 0.05, 0, 2600);
+SFX.bossdown = () => { noise(0.4, 0.1, 0, 200); seq([523, 659, 784, 1047, 1319], 0.07, 'square', 0.07); };
+SFX.revive = () => seq([392, 523, 659, 784, 1047], 0.06, 'triangle', 0.09);
+SFX.levelup = () => seq([659, 784, 988, 1319], 0.06, 'square', 0.07);
+SFX.spam = () => tone(900, 700, 0.03, 'square', 0.02);
+const FS_BASS = [38, 38, 50, 38, 41, 41, 53, 41, 43, 43, 55, 43, 36, 36, 48, 45], FS_ARP = [[62, 65, 69, 72], [65, 69, 72, 76], [67, 71, 74, 77], [60, 64, 67, 71]];
+function fudTick() {
+  const bpm = 128 + mus.intensity * 10, sp = 60 / bpm / 2; if (mus.next < ac.currentTime) mus.next = ac.currentTime + 0.05;
+  while (mus.next < ac.currentTime + 0.12) {
+    const i = mus.step % 16, bar = Math.floor(mus.step / 16) % 4, d = mus.next - ac.currentTime, I = mus.intensity, b = FS_BASS[(i >> 2) + bar * 4] - 12;
+    tone(mtof(b), mtof(b), sp * 0.5, 'triangle', 0.05, d); if (i % 4 === 0) tone(130, 50, 0.08, 'sine', 0.09, d); if (i % 2 === 1) noise(0.02, 0.025, d, 6000);
+    if (I >= 1) { const n = FS_ARP[bar][i % 4] + (i >= 8 ? 12 : 0); tone(mtof(n), mtof(n), sp * 0.4, 'square', 0.015, d); }
+    if (I >= 2 && (i === 4 || i === 12)) noise(0.06, 0.05, d, 1200);
+    if (I >= 3 && i % 8 === 6) tone(mtof(b + 36), mtof(b + 31), sp * 0.8, 'sawtooth', 0.015, d);
+    mus.step++; mus.next += sp;
+  }
+  route = null;
+}
