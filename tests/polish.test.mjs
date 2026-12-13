@@ -58,6 +58,6 @@ test('sideways phone: the wide shell still fits and grows the screen', () => {
     assert.ok(wide * 0.62 <= availH + 1, `${w}x${h} ${wide}`);
     assert.ok(wide > tall);
     assert.ok(wide <= 720);
-    assert.ok(Math.floor(wide * 0.42) * Math.floor(wide * 0.38) > Math.floor(tall * 0.86) * Math.floor(tall * 0.86 * 0.9));
+    assert.ok(Math.floor(wide * 0.44) * Math.floor(wide * 0.42) > Math.floor(tall * 0.86) * Math.floor(tall * 0.86 * 0.9));
   }
 });

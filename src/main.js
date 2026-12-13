@@ -84,8 +84,8 @@ function fit() { const app = $('#app'), gbc = $('#gbc'), bar = $('#bar'), cs = g
     for (const e of fixedEls) { const q = e.getBoundingClientRect(); if (q.right < x0 || q.left > x1) continue; if (q.top < vh / 2) nt = Math.max(nt, Math.ceil(q.top + Math.min(q.height, 48) + 4)); else nb = Math.max(nb, Math.ceil(vh - q.top + 4)); }
     if (nt === rt && nb === rb) break; rt = nt; rb = nb; }
   app.style.setProperty('--rt', rt + 'px'); app.style.setProperty('--rb', rb + 'px'); gbc.style.setProperty('--u', gw / 100 + 'px'); bar.style.maxWidth = Math.max(gw, Math.min(vw - 12, 720)) + 'px';
-  const st = $('#stage'), bw = Math.floor(gw * (land ? 0.42 : GBC_SCREEN)), bh = land ? Math.floor(gw * 0.38) : Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
-  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, land, ...b }; fitHowto(); }
+  const st = $('#stage'), bw = Math.floor(gw * (land ? 0.44 : GBC_SCREEN)), bh = land ? Math.floor(gw * 0.42) : Math.floor(bw * 0.9); st.style.width = bw + 'px'; st.style.height = bh + 'px';
+  const b = gbcScale(bw - 2, bh - 2, cv.width, cv.height, devicePixelRatio || 1, land ? 0.92 : 0.62); cv.style.width = b.w + 'px'; cv.style.height = b.h + 'px'; A.fitInfo = { gw, bw, bh, land, ...b }; fitHowto(); }
 // Portrait stays the main layout. A sideways phone still plays: the shell scales down to the short side,
 // and a small dismissible hint (localStorage) asks to turn upright. Play is not paused.
 const lockPortrait = () => { try { const o = screen.orientation; if (o?.lock) o.lock('portrait').catch(() => {}); } catch {} };
