@@ -15,6 +15,8 @@ import * as Coil from '../src/games/coil.js';
 import * as Spark from '../src/games/spark.js';
 import * as Fud from '../src/games/fud.js';
 import * as Zoomie from '../src/games/zoomie.js';
+import * as Roof from '../src/games/roof.js';
+import * as Yip from '../src/games/yip.js';
 import { joyMode } from '../src/core/joystick.js';
 import { FREE_IDS, PRIZE_IDS, addScore, board } from '../src/core/scores.js';
 import * as EV from '../src/core/daily.js';
@@ -27,7 +29,7 @@ const src = (f) => readFileSync(new URL('../src/games/' + f, import.meta.url), '
 const mainSrc = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 const uiSrc = readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8');
 const W1 = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
-const GAMES = [Gust, Dash, Stack, Hue, Beat, Fuse, Sky, Rift, Coil, Spark, Fud, Zoomie];
+const GAMES = [Gust, Dash, Stack, Hue, Beat, Fuse, Sky, Rift, Coil, Spark, Fud, Zoomie, Roof, Yip];
 
 function mockCtx() {
   const ops = []; let fill = '#000', font = '', align = 'left';
@@ -52,7 +54,7 @@ test('free-play roster: the wing plus FUD Swarm, Pup Crossing and Bone Breaker s
     const s = g.create(7, { inu: true });
     assert.equal(s.inu, true); assert.equal(s.over, false); assert.equal(s.joy, undefined, g.META.id + ' draws no second stick');
     g.step(s, 1 / 60, {}); if (g.META.id !== 'fud-swarm') g.draw(mockCtx(), s); else assert.equal(typeof g.draw, 'function'); assert.equal(typeof g.bot(s), 'object');
-    const way = ['fud-swarm', 'zoomie-goals'].includes(g.META.id) ? '8way' : ['gust-glider', 'dash-line', 'sky-springs'].includes(g.META.id) ? 'h' : '4way';
+    const way = ['fud-swarm', 'zoomie-goals', 'roofline-ruff', 'yip-crown'].includes(g.META.id) ? '8way' : ['gust-glider', 'dash-line', 'sky-springs'].includes(g.META.id) ? 'h' : '4way';
     assert.equal(joyMode(g.META.id, true), way);
   }
   assert.equal(Crossing.META.id, 'pup-crossing'); assert.equal(Breaker.META.id, 'bone-breaker');

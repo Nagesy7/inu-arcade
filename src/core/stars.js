@@ -29,6 +29,8 @@ export const GOALS = {
   'spark-factory': [goal('score', 'Score 3500', (r) => r.score >= 3500), goal('feat', 'Build 2 machines', (r) => st(r, 'builds') >= 2), goal('inu', 'Inu: 8 barks', (r) => inu(r) && st(r, 'barks') >= 8)],
   'fud-swarm': [goal('score', 'Score 8000', (r) => r.score >= 8000), goal('feat', '20 pops, no Second Wind', (r) => st(r, 'kills') >= 20 && st(r, 'revives') === 0), goal('inu', 'Inu: a HODL HOWL', (r) => inu(r) && st(r, 'howls') >= 1)],
   'zoomie-goals': [goal('score', 'Score 400', (r) => r.score >= 400), goal('feat', '3 kennel goals', (r) => st(r, 'goals') >= 3), goal('inu', 'Inu: a through-ball', (r) => inu(r) && st(r, 'through') >= 1)],
+  'roofline-ruff': [goal('score', 'Score 800', (r) => r.score >= 800), goal('feat', '8 vaults', (r) => st(r, 'vaults') >= 8), goal('inu', 'Inu: a wag snap', (r) => inu(r) && st(r, 'perfect') >= 1)],
+  'yip-crown': [goal('score', 'Score 500', (r) => r.score >= 500), goal('feat', 'Win 2 rounds', (r) => st(r, 'wins') >= 2), goal('inu', 'Inu: ring the bell', (r) => inu(r) && st(r, 'bells') >= 1)],
 };
 
 export function load(storage) {

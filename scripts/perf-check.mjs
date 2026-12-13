@@ -12,7 +12,7 @@ for (const g of GAMES) {
   await p.goto(`${URL}/${g}?demo=1`); await p.waitForTimeout(1200);
   const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await p.keyboard.press('Space'); await p.waitForTimeout(600);
-  if (g !== 'fud-swarm' && g !== 'zoomie-goals') await p.keyboard.press('Space'); // scuffle: pick, then fight. A second Space on FUD Swarm or Zoomie Goals would pause it.
+  if (!['fud-swarm', 'zoomie-goals', 'roofline-ruff', 'yip-crown'].includes(g)) await p.keyboard.press('Space'); // scuffle: pick, then fight. A second Space on these cabinets would pause them.
   await p.waitForTimeout(g === 'fud-swarm' ? 1600 : 2500);
   if (g === 'fud-swarm') await p.evaluate(() => { // worst case: jump to 9:00 (director targets the enemy cap), full crumb pool, a boss, 4 maxed tricks; no level-up pauses, pup can't die
     const s = window.__arcade.cab.s; window.__arcade.cab.paused = false; s.phase = 'play'; s.t = 540; s.stats.secs = 540; s.nextBoss = 541; s.swarmT = 541; s.p.xp = -1e9; s.p.maxHp = s.p.hp = 1e9; s.wep = { bark: 5, bone: 5, orbit: 5, gaze: 5 }; s.pas = { paws: 5 };

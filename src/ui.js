@@ -2,6 +2,7 @@
 import { A, GAMES, RESCUE_URL, save, go, startPlay, syncWallet } from './main.js'; import * as EV from './core/daily.js'; import * as SHOP from './core/shop.js';
 import * as S from './core/scores.js'; import * as R from './core/rewards.js'; import { sfx } from './core/audio.js'; import * as MET from './core/meta.js';
 import * as Card from './core/card.js';
+import * as Friends from './core/friends.js';
 import { avatarCanvas } from './vendor/inu-avatar.js'; import { normalizeProfile } from './vendor/profile-schema.js';
 const $ = (q) => document.querySelector(q), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIBBLE_PAY = 'https://kibble-pay.vercel.app';
@@ -11,7 +12,8 @@ export function closePanel() { $('#panel').hidden = true; A.input?.clear(); }
 $('#pclose').onclick = closePanel; $('#panel').addEventListener('pointerdown', (e) => { if (e.target.id === 'panel') closePanel(); });
 export function refreshPurse() { $('#purse').textContent = `🦴 ${A.purse.bones}  🎟 ${A.purse.tickets}`; }
 const title = (id) => GAMES[id]?.META.title.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase()) || 'Inu Arcade';
-export function shareUrl(id, score, gmode = 'classic') { const text = `🐕🕹️ I scored ${score} on ${title(id)} (${MET.MODES[gmode].name.toLowerCase()}) at Inu Arcade! Free to play, beat me:`; const url = `${location.origin}/${id}`;
+export function resultLink(id, ghostId = '') { return `${location.origin}/${id}${ghostId ? '?ghost=' + encodeURIComponent(ghostId) : ''}`; }
+export function shareUrl(id, score, gmode = 'classic', ghostId = '') { const text = `🐕🕹️ I scored ${score} on ${title(id)} (${MET.MODES[gmode].name.toLowerCase()}) at Inu Arcade! Free to play, beat me:`; const url = resultLink(id, ghostId);
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`; }
 export function showResults(id, r) {
   // Optional shop nudge: once per session, never on a Daily-Event-complete screen (that one already carries the event card).
@@ -19,33 +21,58 @@ export function showResults(id, r) {
   openPanel(`<h2>${esc(title(id))}</h2><p><b style="color:var(--gold);font-size:18px">${r.score}</b> points · level ${r.level}</p>
   ${r.mult !== 1 ? `<p class="small">${r.raw} × ${r.mult} weekly modifier</p>` : ''}${r.assist ? `<p><b>ASSIST</b> · unranked</p><div class="note">Assist run. Slower, with one extra life. Not posted to leaderboards, the prize board, tournaments or cups, and no mastery stars. Bones still earn inside the normal caps.</div>` : `<p>${esc(MET.MODES[r.gmode].name)} · Rank <b>#${r.drank}</b> today · <b>#${r.rank}</b> all-time</p>`}${r.posted ? `<p class="small">${esc(r.posted)}</p>` : ''}<p>Earned <b>+${r.got.bones} Bones</b> and <b>+${r.got.tickets} prize tickets</b> 🎟</p>
   ${r.event ? `<div class="note">★ <b>Daily Event complete!</b> ${esc(r.event.goal)}. ${r.event.bonus ? `<b>+${r.event.bonus} event Bones</b> are included above.` : 'No extra Bones this time: this run already hit the 60-per-run cap or today\'s 600 Bones cap.'} ${r.event.cosmetic ? `You unlocked the <b>${esc(r.event.cosmetic.name)}</b> cosmetic (equip it under 🐕 Me).` : r.event.count < EV.RIBBON_AFTER ? `${EV.RIBBON_AFTER - r.event.count} more event day${EV.RIBBON_AFTER - r.event.count > 1 ? 's' : ''} to the Event Ribbon cosmetic.` : ''}</div>` : ''}
-  ${r.ach?.length ? `<div class="note">🏅 Achievement${r.ach.length > 1 ? 's' : ''}: ${r.ach.map((a) => `<b>${esc(a.name)}</b> (+${a.tickets} 🎟)`).join(', ')}</div>` : ''}${r.assist ? `<p class="small">No mastery star on an Assist run.</p>` : Number.isFinite(r.stars) ? `<p class="small">Mastery ★ ${r.stars}/3 on this cabinet.${r.starEarned ? ` ${r.starEarned} new.` : ''} Stars are cosmetic: no $KIBBLE, no prizes, no extra Bones.</p>` : ''}${r.newGhost ? '<p class="small">👻 New personal best saved as your ghost. It will race you next time and play in attract mode.</p>' : ''}
+  ${r.ach?.length ? `<div class="note">🏅 Achievement${r.ach.length > 1 ? 's' : ''}: ${r.ach.map((a) => `<b>${esc(a.name)}</b> (+${a.tickets} 🎟)`).join(', ')}</div>` : ''}${r.assist ? `<p class="small">No mastery star on an Assist run.</p>` : Number.isFinite(r.stars) ? `<p class="small">Mastery ★ ${r.stars}/3 on this cabinet.${r.starEarned ? ` ${r.starEarned} new.` : ''} Stars are cosmetic: no $KIBBLE, no prizes, no extra Bones.</p>` : ''}${r.newGhost ? '<p class="small">👻 New personal best saved as your ghost. It will race you next time and play in attract mode.</p>' : ''}${r.ghostId ? '<p class="small">Challenge link races your stored ghost. The other pup sees your initials and score. Assist runs never get a link.</p>' : ''}
   ${nudge ? `<div class="shop-nudge" id="r-nudge"><p>${esc(SHOP.COPY.nudge)}</p><a class="btn" id="r-shop" href="${SHOP.SHOP_RESULTS_URL}" target="_blank" rel="noopener">${esc(SHOP.COPY.visit)}</a><button class="btn" id="r-nudge-no">${esc(SHOP.COPY.notNow)}</button></div>` : ''}
-  <div><a class="btn x2" id="r-share" href="${shareUrl(id, r.score, r.gmode)}" target="_blank" rel="noopener">Share on 𝕏</a><button class="btn" id="r-copy">Copy link</button></div>
+  <div><a class="btn x2" id="r-share" href="${shareUrl(id, r.score, r.gmode, r.ghostId || '')}" target="_blank" rel="noopener">Share on 𝕏</a><button class="btn" id="r-copy">Copy link</button></div>
   <div><button class="btn gold" id="r-again">Play again</button><button class="btn" id="r-scores">Leaderboards</button><button class="btn" id="r-prizes">Prize counter</button><button class="btn" id="r-hall">Back to hall</button></div>
   <p class="small">Tickets come from playing and from score tiers. Bones are free play currency and can't be cashed out.</p>`, 'results');
   $('#r-again').onclick = () => { closePanel(); startPlay(); }; $('#r-scores').onclick = () => showScores(id, 'daily', r.gmode); $('#r-prizes').onclick = () => showPrizes(); $('#r-hall').onclick = () => go(null);
   if (nudge) { const hide = () => $('#r-nudge')?.remove(); $('#r-shop').onclick = () => { SHOP.trackClick('shop', 'inu-arcade-results'); setTimeout(hide, 0); }; $('#r-nudge-no').onclick = hide; }
-  $('#r-copy').onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/${id}`); $('#r-copy').textContent = 'Copied!'; } catch { $('#r-copy').textContent = location.origin + '/' + id; } };
+  const link = resultLink(id, r.ghostId || '');
+  $('#r-copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('#r-copy').textContent = 'Copied!'; } catch { $('#r-copy').textContent = link; } };
 }
 const fmtT = (ms) => { const h = Math.floor(ms / 36e5); return h >= 48 ? `${Math.floor(h / 24)}d` : `${h}h ${Math.floor((ms % 36e5) / 6e4)}m`; };
-export function showScores(game = 'arcade', period = 'daily', mode = 'classic') {
-  if (!game || !GAMES[game]) game = 'arcade'; const key = MET.boardKey(game, mode);
+export function showScores(game = 'arcade', period = 'daily', mode = 'classic', who = 'all') {
+  if (!game || !GAMES[game]) game = 'arcade'; if (who !== 'friends') who = 'all'; const key = MET.boardKey(game, mode);
+  const friends = Friends.load(A.LS);
   const mtabs = MET.MODE_IDS.map((m) => `<button class="btn ${m === mode ? 'on' : ''}" data-m="${m}">${MET.MODES[m].name}</button>`).join('');
   const tabs = ['arcade', ...Object.keys(GAMES)].map((g) => `<button class="btn ${g === game ? 'on' : ''}" data-g="${g}">${g === 'arcade' ? 'Arcade' : esc(title(g))}</button>`).join('');
   const ptabs = S.PERIODS.map((p) => `<button class="btn ${p === period ? 'on' : ''}" data-p="${p}">${p}</button>`).join('');
+  const wtabs = `<button class="btn ${who === 'all' ? 'on' : ''}" data-w="all">All pups</button><button class="btn ${who === 'friends' ? 'on' : ''}" data-w="friends">Friends</button>`;
+  const mine = Friends.codeFor(A.initials);
+  const manage = who === 'friends' ? `<div class="card"><b>Friends on this device</b><p class="small">Your code <b>${esc(mine)}</b>. Add a pup by initials or by their code. Stored only in this browser. Nothing is sent, and wallet addresses are not shown.</p>
+    <input id="fr-add" maxlength="8" placeholder="ZAC or a friend code" autocomplete="off"> <button class="btn" id="fr-go">Add friend</button>
+    <p class="small" id="fr-err"></p>
+    ${friends.length ? friends.map((f) => `<div>${esc(f.initials)} <span class="small">${esc(f.code)}</span> <button class="btn" data-fr="${esc(f.initials)}">Remove</button></div>`).join('') : '<p class="small">No friends yet.</p>'}</div>` : '';
   let rows;
-  if (game === 'arcade') rows = S.arcadeBoard(A.db, period, Date.now(), 15, mode).map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}${e.house ? ' <span class="small">(house)</span>' : ''}</td><td>${e.points}</td><td>${e.games}/4</td></tr>`).join('');
-  else rows = S.board(A.db, key, period, Date.now(), 15).map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}${e.house ? ' <span class="small">(house)</span>' : ''}</td><td>${e.score}</td><td class="small">${new Date(e.at).toLocaleDateString()}</td></tr>`).join('');
+  if (game === 'arcade') {
+    const list = S.arcadeBoard(A.db, period, Date.now(), who === 'friends' ? 100 : 15, mode);
+    const shown = who === 'friends' ? Friends.filterRows(list, friends) : list;
+    rows = shown.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}${e.house ? ' <span class="small">(house)</span>' : ''}</td><td>${e.points}</td><td>${e.games}/4</td></tr>`).join('');
+  } else {
+    const list = S.board(A.db, key, period, Date.now(), who === 'friends' ? 100 : 15);
+    const shown = who === 'friends' ? Friends.filterRows(list, friends) : list;
+    rows = shown.map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}${e.house ? ' <span class="small">(house)</span>' : ''}</td><td>${e.score}</td><td class="small">${new Date(e.at).toLocaleDateString()}</td></tr>`).join('');
+  }
+  const empty = who === 'friends' ? 'No friends on this board yet.' : 'No scores yet. Be the first!';
   const pools = ['daily', 'weekly', 'monthly'].map((p) => { const ranked = S.arcadeBoard(A.db, p, Date.now(), 10, mode); const po = S.payouts(p, ranked);
     return `<div class="card"><b>${p.toUpperCase()} POOL</b><br>${S.POOLS[p].bones} Bones + ${esc(S.POOLS[p].cosmetic)}<br>${po.map((x) => `#${x.rank} ${esc(x.name)}: ${x.bones} 🦴${x.cosmetic ? ' + 👑' : ''}`).join('<br>')}<br><span class="small">resets in ${fmtT(S.resetsIn(p))}</span></div>`; }).join('');
-  openPanel(`<h2>Leaderboards</h2><div class="tabs">${mtabs}</div><div class="tabs">${tabs}</div><div class="tabs">${ptabs}</div>
-  <table><tr><th>#</th><th>Pup</th><th>${game === 'arcade' ? 'Arcade pts' : 'Score'}</th><th>${game === 'arcade' ? 'Games' : 'Date'}</th></tr>${rows || '<tr><td colspan=4>No scores yet. Be the first!</td></tr>'}</table>
+  const server = who === 'friends'
+    ? '<p class="small">Friends filters this device\'s board only. The $KIBBLE prize board stays off this tab, so no wallet address is shown.</p>'
+    : `<h3>$KIBBLE prize board (wallet-signed · ${period === 'all' ? 'weekly' : period})</h3><div id="srvboard" class="small">Loading…</div>`;
+  openPanel(`<h2>Leaderboards</h2><div class="tabs">${mtabs}</div><div class="tabs">${wtabs}</div><div class="tabs">${tabs}</div><div class="tabs">${ptabs}</div>
+  ${manage}
+  <table><tr><th>#</th><th>Pup</th><th>${game === 'arcade' ? 'Arcade pts' : 'Score'}</th><th>${game === 'arcade' ? 'Games' : 'Date'}</th></tr>${rows || `<tr><td colspan=4>${empty}</td></tr>`}</table>
   <h3>Bones prize pools (free play currency, this device) · ${MET.MODES[mode].name}</h3><p class="small">This week's Inu Mode modifier: <b>${esc(MET.weeklyModifier().name)}</b>, ${esc(MET.weeklyModifier().desc)}</p><div class="grid">${pools}</div>
-  <h3>$KIBBLE prize board (wallet-signed · ${period === 'all' ? 'weekly' : period})</h3><div id="srvboard" class="small">Loading…</div>
+  ${server}
   <div class="note">Free to play. Prizes go to the top 3 on the combined Arcade board for each period, by rank only: no entry fee, no draws, no luck. Arcade points: each cabinet's top score in the period is worth 1000, everyone else gets their share, summed across every cabinet. House scores (INU/PUP/DOG) are demo entries and never win. Local boards live on this device; wallet-signed scores post to the $KIBBLE prize board when you sign in.</div>`, 'scores');
-  fillServerBoard(game, period);
-  document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => showScores(b.dataset.g, period, mode))); document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => showScores(game, b.dataset.p, mode))); document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => showScores(game, period, b.dataset.m)));
+  if (who !== 'friends') fillServerBoard(game, period);
+  document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => showScores(b.dataset.g, period, mode, who))); document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => showScores(game, b.dataset.p, mode, who))); document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => showScores(game, period, b.dataset.m, who)));
+  document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => showScores(game, period, mode, b.dataset.w)));
+  if (who === 'friends') {
+    const add = $('#fr-go'); if (add) add.onclick = () => { const r = Friends.add(A.LS, $('#fr-add').value); if (!r.ok) { const err = $('#fr-err'); if (err) err.textContent = r.reason; return; } showScores(game, period, mode, 'friends'); };
+    document.querySelectorAll('[data-fr]').forEach((b) => (b.onclick = () => { Friends.remove(A.LS, b.dataset.fr); showScores(game, period, mode, 'friends'); }));
+  }
 }
 export async function showPrizes(msg = '') {
   const P = A.purse, bal = await A.wallet().balance();

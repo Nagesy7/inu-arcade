@@ -155,7 +155,7 @@ const ATTRACT = { 'kibble-chomp': [57, [0, 3, 7, 10], 112, 'square'], 'bark-inva
   'bone-digger': [48, [0, 5, 7, 3], 88, 'sine'], 'pips-big-bark': [62, [0, 4, 7, 11], 126, 'square'], 'shiba-scuffle': [52, [0, 3, 7, 5], 116, 'sawtooth'],
   'gust-glider': [64, [0, 4, 7, 11], 132, 'triangle'], 'dash-line': [58, [0, 3, 7, 10], 140, 'square'], 'stack-shift': [55, [0, 5, 7, 12], 100, 'triangle'],
   'hue-flood': [60, [0, 2, 4, 7], 96, 'sine'], 'beat-lanes': [62, [0, 3, 7, 10], 108, 'square'], 'tile-fuse': [53, [0, 4, 7, 9], 90, 'triangle'],
-  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'], 'fud-swarm': [50, [0, 3, 7, 10], 128, 'sawtooth'], 'zoomie-goals': [62, [0, 4, 7, 11], 132, 'triangle'] };
+  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'], 'fud-swarm': [50, [0, 3, 7, 10], 128, 'sawtooth'], 'zoomie-goals': [62, [0, 4, 7, 11], 132, 'triangle'], 'roofline-ruff': [58, [0, 3, 7, 10], 144, 'square'], 'yip-crown': [64, [0, 4, 7, 9], 120, 'triangle'] };
 // A short original phrase per cabinet, built from that cabinet's attract scale. Not a borrowed melody.
 export function playJingle(id) {
   if (!ac || muted) return;
