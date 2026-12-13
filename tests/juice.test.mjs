@@ -31,6 +31,11 @@ test('juice: new key, short pulses, reduced motion and a missing vibrate API', (
   assert.equal(J.pulse('blip', { haptics: true, reduced: false, now: 4000, nav }), false);
   assert.equal(J.pulse('hit', { haptics: true, reduced: false, now: 5000, nav: {} }), false);
   assert.equal(calls.length, 1);
+  assert.equal(J.hitHold(['hit'], { shake: true, reduced: false }), 2);
+  assert.equal(J.hitHold(['hop', 'pow'], { shake: true, reduced: false }), 0);
+  assert.equal(J.hitHold(['die', 'hit'], { shake: false, reduced: false }), 0);
+  assert.equal(J.hitHold(['boom'], { shake: true, reduced: true }), 0);
+  for (const n of Object.values(J.HIT_STOP)) assert.ok(n <= 3 && n >= 1);
   assert.doesNotThrow(() => playJingle('zoomie-goals'));
   assert.doesNotThrow(() => playJingle('kibble-chomp'));
 });

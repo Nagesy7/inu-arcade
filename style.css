@@ -132,3 +132,22 @@ a.tb{text-decoration:none;display:inline-flex;align-items:center;justify-content
 .shop-nudge{margin:10px 0;padding:8px 10px;border:1px dashed var(--purple);border-radius:4px;font-size:12px;line-height:1.45}
 .shop-nudge p{margin:0 0 6px}
 @media (max-height:480px){.tb .lbl{display:none}.tb{min-width:30px}}
+/* Sideways phone: short wide shell. The screen sits in the middle; the stick and large A/B buttons sit beside it, clear of the wallet pill and the toolbar. */
+body.land #gbc{height:calc(var(--u)*62);border-radius:calc(var(--u)*3)}
+body.land .gbc-logo,body.land .gbc-grille{display:none}
+body.land .gbc-bezel{left:calc(var(--u)*26);right:calc(var(--u)*26);top:calc(var(--u)*2);padding:calc(var(--u)*4) calc(var(--u)*2) calc(var(--u)*2);border-radius:calc(var(--u)*2)}
+body.land #pad{top:0;pointer-events:none}
+body.land #pad b,body.land #joy{pointer-events:auto}
+body.land .dpad{left:calc(var(--u)*2);top:calc(var(--u)*16);width:calc(var(--u)*22);height:calc(var(--u)*22)}
+body.land .dpad [data-k=up]{left:calc(var(--u)*7.3);top:0;width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}
+body.land .dpad [data-k=down]{left:calc(var(--u)*7.3);bottom:0;width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}
+body.land .dpad [data-k=left]{left:0;top:calc(var(--u)*7.3);width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}
+body.land .dpad [data-k=right]{right:0;top:calc(var(--u)*7.3);width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}
+body.land .dpad .dx{left:calc(var(--u)*7.3);top:calc(var(--u)*7.3);width:calc(var(--u)*7.4);height:calc(var(--u)*7.4)}
+body.land #joy{left:calc(var(--u)*2);top:calc(var(--u)*16);width:calc(var(--u)*22);height:calc(var(--u)*22)}
+body.land .btns{right:calc(var(--u)*1.5);top:calc(var(--u)*12);width:calc(var(--u)*23);height:calc(var(--u)*26)}
+body.land .btns b{width:calc(var(--u)*11);height:calc(var(--u)*11);font-size:calc(var(--u)*3.2)}
+body.land .btns .abtn{left:calc(var(--u)*12);top:0}
+body.land .btns .bbtn{left:0;top:calc(var(--u)*13)}
+body.land .btns .cbtn{left:calc(var(--u)*1);top:0;width:calc(var(--u)*8);height:calc(var(--u)*8);font-size:calc(var(--u)*2.4)}
+body.land .pills{top:auto;bottom:calc(var(--u)*1)}

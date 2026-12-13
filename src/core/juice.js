@@ -3,6 +3,8 @@ export const JUICE_KEY = 'inuarcade.juice.v1';
 const HIT = { hit: 1, ouch: 1, die: 1, ko: 1, bump: 1 };
 const PICK = { coin: 1, pow: 1, treat: 1, bone: 1, home: 1, chomp: 1, kib: 1, goal: 1, power: 1, rescue: 1, ticket: 1 };
 export const PULSES = { hit: [16], pickup: [10, 28, 12] };
+// Presentation freeze, in sim frames. Only while screen shake is allowed. Does not change score rules.
+export const HIT_STOP = { hit: 2, ouch: 2, die: 2, ko: 2, bump: 2, boom: 2 };
 let last = 0;
 
 export function load(storage) {
@@ -32,3 +34,9 @@ export function pulse(ev, { haptics = true, reduced = false, now = Date.now(), n
   } catch { return false; }
 }
 export function shakeOn(prefs, reduced) { return !!(prefs?.shake) && !reduced; }
+export function hitHold(events, { shake = true, reduced = false } = {}) {
+  if (!shakeOn({ shake }, reduced)) return 0;
+  let n = 0;
+  for (const e of events || []) n = Math.max(n, HIT_STOP[e] || 0);
+  return n;
+}

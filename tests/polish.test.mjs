@@ -37,7 +37,7 @@ test('remix: leaderboard + ghost storage keys bumped to v2 so old and new scores
   const store = S.createScoreStore(st); const db = store.load(); assert.ok(!(db['kibble-chomp'] || []).some((e) => e.name === 'OLD'), 'v1 scores are not loaded into v2 boards');
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.ok(main.includes("'inuarcade.ghost.v2.'"));
 });
-import { gbcScale, gbcShell } from '../src/core/layout.js';
+import { gbcScale, gbcShell, gbcShellWide } from '../src/core/layout.js';
 test('handheld: phone portrait cabinets are pixel-perfect (whole device pixels per game pixel)', () => {
   for (const [cw, ch] of [[256, 256], [224, 256], [224, 288], [240, 216]]) { const b = gbcScale(323, 289, cw, ch, 3); assert.ok(b.exact, `${cw}x${ch}`); assert.equal(Math.round(b.s * 3), b.s * 3); assert.ok(b.w <= 323 && b.h <= 289); } });
 test('handheld: desktop keeps at least 1 CSS px per pixel exact; tiny phones fall back to an exact fit', () => {
@@ -49,5 +49,15 @@ test('sideways phone: the shell height fits the leftover viewport', () => {
     const chrome = 28, bar = 36, gw = gbcShell(w - 12, h - chrome - bar);
     assert.ok(gw * 1.72 <= h - chrome - bar + 1, `${w}x${h} shell ${gw}`);
     assert.ok(gw >= 96);
+  }
+});
+test('sideways phone: the wide shell still fits and grows the screen', () => {
+  for (const [w, h] of [[844, 390], [932, 430]]) {
+    const availW = w - 12, availH = h - 28 - 36;
+    const wide = gbcShellWide(availW, availH), tall = gbcShell(availW, availH);
+    assert.ok(wide * 0.62 <= availH + 1, `${w}x${h} ${wide}`);
+    assert.ok(wide > tall);
+    assert.ok(wide <= 720);
+    assert.ok(Math.floor(wide * 0.42) * Math.floor(wide * 0.38) > Math.floor(tall * 0.86) * Math.floor(tall * 0.86 * 0.9));
   }
 });
