@@ -107,6 +107,10 @@ body.touch #bar{gap:3px}body.touch .tb{min-width:32px;height:30px;padding:2px 3p
 .howto-card p{margin:4px 0;padding:0 2px;overflow-wrap:anywhere;word-break:break-word}
 .howto-card .goal{color:#fbf1e0}
 .howto-card .inu{color:#f2c14e}
+.howto-card .ghost{margin:6px 0 2px;padding:4px 6px}
+.howto-card .ghost.miss{background:#3a1020;color:#ff5d73}
+.howto-card .ghost.race{background:#10283a;color:#9fd0ff}
+.howto-card .ghost[hidden]{display:none !important}
 .howto-card button{margin-top:8px}
 /* Gamepad connect / disconnect toast: sits over the top edge of the game screen (inside #stage), never over the wallet pill, 🏠, toolbar or pad */
 #gp-toast{position:absolute;left:50%;top:6%;transform:translate(-50%,-8px);width:max-content;max-width:92%;box-sizing:border-box;padding:5px 9px;border-radius:7px;

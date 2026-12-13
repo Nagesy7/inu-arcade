@@ -276,7 +276,16 @@ function drawStarter(now, cam) { const c = CABS.find((c) => c.id === Guide.START
 const modeKey = (C) => MET.boardKey(C.id, C.gmode);
 const ghostKey = (C) => 'inuarcade.ghost.v2.' + modeKey(C); // v2: old replays would desync on the remixed rules
 function syncHelp() { const b = $('#b-help'); if (b) b.hidden = A.scene !== 'cab'; }
-function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; h.hidden = false; fitHowto(); }
+function showHowto(id) { const card = Guide.card(GAMES[id]?.META); const h = $('#howto'); if (!h) return; $('#howto-ctl').textContent = card.controls; $('#howto-goal').textContent = card.goal; $('#howto-inu').textContent = card.inu; paintGhostNotice(id); h.hidden = false; fitHowto(); }
+function paintGhostNotice(id) {
+  const card = $('#howto')?.querySelector('.howto-card'); if (!card) return;
+  let el = $('#howto-ghost');
+  if (!el) { el = document.createElement('p'); el.id = 'howto-ghost'; el.className = 'ghost'; const btn = card.querySelector('button'); card.insertBefore(el, btn || null); }
+  const note = Ghost.notice(A.cab?.id === id ? A.cab : null);
+  el.textContent = note?.text || '';
+  el.classList.remove('miss', 'race'); if (note) el.classList.add(note.kind);
+  el.hidden = !note;
+}
 function fitHowto() {
   const h = $('#howto'), card = h?.querySelector('.howto-card'), stage = $('#stage');
   if (!h || h.hidden || !card || !stage) return;

@@ -60,6 +60,25 @@ test('friends: local list, code or initials, filter drops house rows and wallets
   assert.doesNotMatch(readFileSync(new URL('../src/core/friends.js', import.meta.url), 'utf8'), /fetch\(/);
 });
 
+test('ghost notice is on the how-to card so a first launch is not covered', () => {
+  assert.equal(Ghost.notice(null), null);
+  assert.equal(Ghost.notice({}), null);
+  assert.deepEqual(Ghost.notice({ ghostMiss: true }), { kind: 'miss', text: 'ghost not found' });
+  assert.deepEqual(Ghost.notice({ ghostMiss: true, challenge: { initials: 'ZAC', score: 420 } }).kind, 'miss');
+  assert.deepEqual(Ghost.notice({ challenge: { initials: 'ZAC', score: 420 } }), { kind: 'race', text: 'RACE ZAC 420' });
+  assert.equal(Ghost.notice({ challenge: { initials: 'ZAC', score: 420 }, challengeOff: true }), null);
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(main, /paintGhostNotice/);
+  assert.match(main, /Ghost\.notice/);
+  assert.match(main, /ghost not found/);
+  assert.match(main, /RACE /);
+  assert.match(html, /id="howto-ghost"/);
+  assert.match(css, /\.howto-card \.ghost\.miss\{[^}]*#3a1020/);
+  assert.match(css, /\.howto-card \.ghost\.race\{[^}]*#10283a/);
+});
+
 test('challenge runs post like any other run; assist still never posts', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   const ui = readFileSync(new URL('../src/ui.js', import.meta.url), 'utf8');
