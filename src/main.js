@@ -12,11 +12,11 @@ import { simWallet, pendingWallet, kibblePayWallet, setWallet, wallet } from './
 import { drawInuAvatar } from './vendor/inu-avatar.js';
 import { normalizeProfile } from './vendor/profile-schema.js';
 import * as Chomp from './games/chomp.js'; import * as Bark from './games/bark.js'; import * as Crossing from './games/crossing.js'; import * as Breaker from './games/breaker.js'; import * as Street from './games/street.js'; import * as Pawfu from './games/pawfu.js'; import * as Digger from './games/digger.js'; import * as Pip from './games/pip.js'; import * as V from './core/verse.js'; import * as Scuffle from './games/shiba.js';
-import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js'; import * as Fud from './games/fud.js'; import * as Zoomie from './games/zoomie.js';
-import * as Guide from './core/guide.js'; import * as Stars from './core/stars.js'; import * as Assist from './core/assist.js'; import * as Juice from './core/juice.js'; import * as Card from './core/card.js';
+import * as Gust from './games/gust.js'; import * as Dash from './games/dash.js'; import * as Stack from './games/stack.js'; import * as Hue from './games/hue.js'; import * as Beat from './games/beat.js'; import * as Fuse from './games/fuse.js'; import * as Sky from './games/sky.js'; import * as Rift from './games/rift.js'; import * as Coil from './games/coil.js'; import * as Spark from './games/spark.js'; import * as Fud from './games/fud.js'; import * as Zoomie from './games/zoomie.js'; import * as Roof from './games/roof.js'; import * as Yip from './games/yip.js';
+import * as Guide from './core/guide.js'; import * as Stars from './core/stars.js'; import * as Assist from './core/assist.js'; import * as Juice from './core/juice.js'; import * as Card from './core/card.js'; import * as Ghost from './core/ghost.js';
 import { openPanel, closePanel, panelOpen, showResults, showScores, showPrizes, showProfile, showRescue, refreshPurse, showAchievements, showSettings, showToday, showPlayerCard } from './ui.js';
 
-export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark, 'fud-swarm': Fud, 'zoomie-goals': Zoomie };
+export const GAMES = { 'kibble-chomp': Chomp, 'bark-invaders': Bark, 'pup-crossing': Crossing, 'bone-breaker': Breaker, 'street-sniffer': Street, 'paw-fu-tower': Pawfu, 'bone-digger': Digger, 'pips-big-bark': Pip, 'shiba-scuffle': Scuffle, 'gust-glider': Gust, 'dash-line': Dash, 'stack-shift': Stack, 'hue-flood': Hue, 'beat-lanes': Beat, 'tile-fuse': Fuse, 'sky-springs': Sky, 'rift-runner': Rift, 'coil': Coil, 'spark-factory': Spark, 'fud-swarm': Fud, 'zoomie-goals': Zoomie, 'roofline-ruff': Roof, 'yip-crown': Yip };
 export const RESCUE_URL = 'https://inu-rescue.vercel.app';
 const $ = (q) => document.querySelector(q);
 const cv = $('#screen'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
@@ -135,6 +135,8 @@ export const CABS = [
   { id: 'spark-factory', title: Spark.META.title, short: Spark.META.short, color: Spark.META.color },
   { id: 'fud-swarm', title: Fud.META.title, short: Fud.META.short, color: Fud.META.color },
   { id: 'zoomie-goals', title: Zoomie.META.title, short: Zoomie.META.short, color: Zoomie.META.color },
+  { id: 'roofline-ruff', title: Roof.META.title, short: Roof.META.short, color: Roof.META.color },
+  { id: 'yip-crown', title: Yip.META.title, short: Yip.META.short, color: Yip.META.color },
 ].map((c, i) => ({ ...c, x: 4 + i * 31 })); // pitch 31. The camera follows the Shiba. Furniture sits past the last cabinet.
 const CW = 28, CY = 30, CH = 62, FLOOR_Y = 100;
 const FURN = 4 + CABS.length * 31 + 22;
@@ -297,16 +299,34 @@ function fitHowto() {
   if (!fitHowto.armed) { fitHowto.armed = true; document.fonts?.ready?.then(() => fitHowto()).catch(() => {}); }
 }
 function hideHowto(mark) { const h = $('#howto'); if (h) h.hidden = true; if (mark && A.cab) Guide.markHowto(LS, A.cab.id); }
+function readChallenge(id) {
+  let raw = '';
+  try { raw = new URLSearchParams(location.search).get('ghost') || ''; } catch { return { challenge: null, miss: false }; }
+  if (!raw) return { challenge: null, miss: false };
+  const g = Ghost.parse(raw);
+  if (!g || g.game !== id) return { challenge: null, miss: true };
+  return { challenge: g, miss: false };
+}
 function openCab(id) {
   const G = GAMES[id]; setRes(G.W, G.H); document.body.classList.toggle('twobtn', G.META.buttons >= 2); document.body.classList.toggle('threebtn', G.META.buttons === 3); A.scene = 'cab'; A.cab = { id, G, mode: 'title', t: 0, gmode: LS.getItem('inuarcade.mode') || 'classic', s: G.create(1), ini: [...A.initials], cur: 0, parts: [] };
   if (!MET.MODE_IDS.includes(A.cab.gmode)) A.cab.gmode = 'classic';
+  const ch = readChallenge(id); A.cab.challenge = ch.challenge; A.cab.ghostMiss = ch.miss; A.cab.challengeOff = false;
   document.title = `${G.META.title.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase())} · Inu Arcade`;
   syncHelp(); if (!Guide.howtoSeen(LS, id)) showHowto(id); else hideHowto(false);
 }
-function newRun(C, seed) { const mod = MET.modFor(C.gmode); const s = MET.applyMod(C.G.create(seed, { inu: C.gmode !== 'classic' }), mod); if (Assist.applies(LS, C.id)) s.lives = (s.lives || 1) + 1; C.G.applySkin?.(s, A.purse.skins[C.id] || []); return { s, mod }; }
-function startPlay() { const C = A.cab; hideHowto(true); Guide.markPlayed(LS); const seed = C.gmode === 'daily' ? MET.dailySeed(C.id) : (Math.random() * 1e9) | 0; const r = newRun(C, seed);
+function newRun(C, seed, forcedMod) { const mod = forcedMod !== undefined ? forcedMod : MET.modFor(C.gmode); const s = MET.applyMod(C.G.create(seed, { inu: C.gmode !== 'classic' }), mod); if (Assist.applies(LS, C.id)) s.lives = (s.lives || 1) + 1; C.G.applySkin?.(s, A.purse.skins[C.id] || []); return { s, mod }; }
+function startPlay() { const C = A.cab; hideHowto(true); Guide.markPlayed(LS);
+  const race = !!(C.challenge && !C.challengeOff);
+  if (race) { C.gmode = C.challenge.mode; LS.setItem('inuarcade.mode', C.gmode); }
+  const seed = race ? C.challenge.seed : C.gmode === 'daily' ? MET.dailySeed(C.id) : (Math.random() * 1e9) | 0;
+  const r = newRun(C, seed, race ? C.challenge.mod : undefined);
   C.s = r.s; C.mod = r.mod; C.seed = seed; C.masks = []; C.runStart = Date.now(); C.mode = 'play'; C.t = 0; C.paused = false; C.parts = []; C.assist = Assist.applies(LS, C.id);
-  const g = loadGhost(C); C.ghost = g ? { g, s: MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod), ms: MET.decode(g.rle), i: 0 } : null;
+  if (race) {
+    const g = C.challenge;
+    C.ghost = { g, s: MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod), ms: g.masks, i: 0, challenge: true };
+  } else {
+    const g = loadGhost(C); C.ghost = g ? { g, s: MET.applyMod(C.G.create(g.seed, { inu: g.mode !== 'classic' }), g.mod), ms: MET.decode(g.rle), i: 0 } : null;
+  }
   playJingle(C.id); input.clear(); }
 function loadGhost(C) { try { return JSON.parse(LS.getItem(ghostKey(C))); } catch { return null; } }
 function stepFx(C, dt) { const s = C.s;
@@ -316,7 +336,7 @@ function stepFx(C, dt) { const s = C.s;
 function updateCab(dt, inp) {
   const C = A.cab, G = C.G; C.t += dt; const P = inp.pressed;
   if (P.has('back') && C.mode !== 'initials') { input.setP2(false); return go(null); }
-  if (C.mode === 'title') { if (P.has('left') || P.has('right') || P.has('up') || P.has('down')) { const i = MET.MODE_IDS.indexOf(C.gmode), d = P.has('left') || P.has('up') ? -1 : 1; C.gmode = MET.MODE_IDS[(i + d + 3) % 3]; LS.setItem('inuarcade.mode', C.gmode); sfx('blip'); C.t = 0; }
+  if (C.mode === 'title') { if (P.has('left') || P.has('right') || P.has('up') || P.has('down')) { const i = MET.MODE_IDS.indexOf(C.gmode), d = P.has('left') || P.has('up') ? -1 : 1; C.gmode = MET.MODE_IDS[(i + d + 3) % 3]; LS.setItem('inuarcade.mode', C.gmode); sfx('blip'); C.t = 0; if (C.challenge) C.challengeOff = true; }
     if (P.has('a') || P.has('start')) return startPlay(); if (C.t > 8) startAttract(C); return; }
   if (C.mode === 'attract') { const D = C.demo; const m = D.ms ? D.ms[D.i++] : null; G.step(C.s, dt * (D.mod?.speed || 1), D.ms ? MET.fromMask(m ?? 0) : G.bot(C.s)); C.s.fx.length = 0; C.s.pops.length = 0;
     if (P.has('a') || P.has('start')) return startPlay(); if (C.s.over || C.t > 25 || (D.ms && D.i >= D.ms.length)) { C.mode = 'title'; C.t = 0; } return; }
@@ -324,7 +344,10 @@ function updateCab(dt, inp) {
     const m = MET.toMask(inp); C.masks.push(m); const gi = MET.fromMask(m); if (G.META.coop2p) gi.p2 = inp.p2;
     const spd = (C.mod?.speed || 1) * (C.assist ? Assist.SPEED : 1);
     G.step(C.s, dt * spd, gi); if (G.META.coop2p) input.setP2(!!C.s.unranked); for (const e of C.s.ev) { sfx(e); Juice.pulse(e, { haptics: A.juice.haptics, reduced: A.reduced }); } stepFx(C, dt);
-    if (C.ghost && !C.ghost.s.over && C.ghost.i < C.ghost.ms.length) { const gs = C.ghost.s; G.step(gs, dt * (C.ghost.g.mod?.speed || 1), MET.fromMask(C.ghost.ms[C.ghost.i++])); gs.fx.length = 0; gs.pops.length = 0; gs.ev.length = 0; }
+    if (C.ghost && !C.ghost.s.over && C.ghost.i < C.ghost.ms.length) {
+      try { const gs = C.ghost.s; G.step(gs, dt * (C.ghost.g.mod?.speed || 1), MET.fromMask(C.ghost.ms[C.ghost.i++])); gs.fx.length = 0; gs.pops.length = 0; gs.ev.length = 0; }
+      catch { C.ghost = null; C.ghostMiss = true; }
+    }
     setMusic(true, Math.min(3, (C.s.level - 1) + (C.s.lives <= 1 ? 1 : 0) + (C.gmode !== 'classic' ? 1 : 0)), C.G.META.music || 'arcade');
     if (C.s.over) { C.mode = 'over'; C.t = 0; setMusic(false); input.setP2(false); C.final = C.s.unranked ? 0 : MET.finalScore(C.s.score, C.mod); // co-op 2P runs are unranked: no initials, ghost, tickets or prize submit
       V.post('inu-arcade:score', { cabinetId: C.id, score: C.final, mode: C.gmode, durationMs: Date.now() - (C.runStart || Date.now()) }); } return; } // UX-only toast for a framing Inu Verse
@@ -350,7 +373,7 @@ function finishRun() {
     if (entry) {
       const all = S.board(A.db, key, 'all', Date.now(), 100), day = S.board(A.db, key, 'daily', Date.now(), 100);
       rank = all.findIndex((e) => e.name === entry.name) + 1; drank = day.findIndex((e) => e.name === entry.name) + 1;
-      const prev = loadGhost(C); if (plan.ghost && (!prev || score > (prev.score || 0))) { try { LS.setItem(ghostKey(C), JSON.stringify({ seed: C.seed, mode: C.gmode, mod: C.mod, score, rle: MET.encode(C.masks), at: Date.now() })); newGhost = true; C.hasGhost = null; } catch {} }
+      const prev = loadGhost(C); if (plan.ghost && (!prev || score > (prev.score || 0))) { try { LS.setItem(ghostKey(C), JSON.stringify({ seed: C.seed, mode: C.gmode, mod: C.mod, score, rle: MET.encode(C.masks), at: Date.now(), name: A.initials })); newGhost = true; C.hasGhost = null; } catch {} }
     }
   }
   const ev = todayEvent(), hit = plan.event && EV.qualifies(A.purse, ev, { game: C.id, mode: C.gmode, score });
@@ -361,7 +384,9 @@ function finishRun() {
   if (!plan.achievements && plan.bones) { A.purse.played ||= {}; A.purse.played[C.id] = (A.purse.played[C.id] || 0) + 1; }
   const mastered = plan.stars ? Stars.award(LS, run) : { record: A.stars, earned: 0, stars: Stars.count(A.stars, C.id) };
   if (plan.stars) A.stars = mastered.record; // cosmetic only, and never on an Assist run
-  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr, stars: mastered.stars, starEarned: mastered.earned, assist: !!C.assist };
+  let ghostId = null;
+  if (plan.ghost) { const stored = loadGhost(C); if (stored?.rle) ghostId = Ghost.pack({ game: C.id, initials: stored.name || A.initials, score: stored.score, mode: stored.mode || C.gmode, seed: stored.seed, mod: stored.mod, rle: stored.rle }); }
+  save(); sfx('ticket'); C.mode = 'results'; C.t = 0; C.result = { score, raw: C.s.score, mult: C.mod?.mult || 1, gmode: C.gmode, rank, drank, got, ach, newGhost, level: C.s.level, event: evr, stars: mastered.stars, starEarned: mastered.earned, assist: !!C.assist, ghostId };
   if (plan.board && entry) S.postScore(key, entry); showResults(C.id, C.result);
   try { globalThis.InuProfile?.gameOver?.({ score }); } catch {} // guests: Hall of Fame / Kennel Chest prompt (kibble-pay /inu-profile.js)
   // wallet-signed score -> kibble-pay prize board, cups and tournaments. Assist and free-play never post.
@@ -393,7 +418,10 @@ function drawCab(now) {
     y += 6; text('TOP PUPS', X, y, '#f2c14e', 8, 'center'); y += 12;
     S.board(A.db, modeKey(C), C.gmode === 'daily' ? 'daily' : 'all', Date.now(), 5).forEach((e, i) => { text(`${i + 1} ${e.name} ${String(e.score).padStart(6, ' ')}`, X, y, i ? '#fbf1e0' : '#7ef0ff', 8, 'center'); y += 11; });
     if (Math.floor(now * 2) % 2) text(isTouch ? 'PRESS START' : 'PRESS SPACE', X, H - 48, '#ff5d73', 8, 'center');
-    sText('◀ ▶ CHANGE MODE' + (isTouch ? '' : ' · ESC: HALL'), X, H - 36, '#8a7ac4'); if ((C.hasGhost ??= { k: modeKey(C), v: !!loadGhost(C) }).k !== modeKey(C) ? (C.hasGhost = { k: modeKey(C), v: !!loadGhost(C) }).v : C.hasGhost.v) sText('Your best run races you as a ghost', X, H - 27, '#8a7ac4');
+    sText('◀ ▶ CHANGE MODE' + (isTouch ? '' : ' · ESC: HALL'), X, H - 36, '#8a7ac4');
+    if (C.ghostMiss) { ctx.fillStyle = '#3a1020'; ctx.fillRect(28, 108, W - 56, 16); text('ghost not found', X, 112, '#ff5d73', 8, 'center'); }
+    else if (C.challenge && !C.challengeOff) { ctx.fillStyle = '#10283a'; ctx.fillRect(20, 108, W - 40, 16); text('RACE ' + C.challenge.initials + ' ' + C.challenge.score, X, 112, '#9fd0ff', 8, 'center'); }
+    else if ((C.hasGhost ??= { k: modeKey(C), v: !!loadGhost(C) }).k !== modeKey(C) ? (C.hasGhost = { k: modeKey(C), v: !!loadGhost(C) }).v : C.hasGhost.v) sText('Your best run races you as a ghost', X, H - 27, '#8a7ac4');
     const sp = R.SPONSORS[C.id], ev = todayEvent(), mine = ev.game === C.id, alt = A.reduced ? mine : Math.floor(now / 3) % 2 === 1;
     if (alt) sText(mine ? (EV.doneToday(A.purse, ev) ? '✓ TODAY\'S EVENT DONE · NEW ONE TOMORROW' : `★ TODAY'S EVENT: ${ev.mode === 'inu' ? 'INU' : 'CLASSIC'} ${ev.target.toLocaleString('en-US')}+ = +${ev.bones} BONES`) : `TODAY'S EVENT: ${ev.name}`, X, H - 14, mine ? '#f2c14e' : '#8a7ac4');
     else sText(sp ? `SPONSOR: ${sp.name}` : 'FREE PLAY · SKILL PRIZES ONLY', X, H - 14, '#5a4a8a');
@@ -402,7 +430,9 @@ function drawCab(now) {
   if (!Juice.shakeOn(A.juice, A.reduced) && C.s) C.s.shake = 0;
   const sh = C.s.shake > 0 && C.mode === 'play' ? C.s.shake * 8 : 0; ctx.save(); if (sh) ctx.translate(Math.round((Math.random() - 0.5) * sh), Math.round((Math.random() - 0.5) * sh));
   G.draw(ctx, C.s, now, PIX);
-  if (C.ghost && C.mode === 'play' && !C.ghost.s.over && G.ghostPos) { const gp = G.ghostPos(C.ghost.s, C.s); ctx.globalAlpha = 0.35; ctx.fillStyle = '#9fd0ff'; ctx.fillRect(gp.x - 5, gp.y - 5, 10, 10); ctx.globalAlpha = 0.7; ctx.font = '6px Silkscreen, monospace'; ctx.fillStyle = '#9fd0ff'; ctx.fillText('BEST', gp.x - 8, gp.y - 7); ctx.globalAlpha = 1; }
+  if (C.ghost && C.mode === 'play' && !C.ghost.s.over && G.ghostPos) { const gp = G.ghostPos(C.ghost.s, C.s); const tag = C.ghost.challenge ? (C.ghost.g.initials + ' ' + C.ghost.g.score) : 'BEST'; ctx.globalAlpha = 0.55; ctx.fillStyle = '#9fd0ff'; ctx.fillRect(gp.x - 6, gp.y - 8, 12, 14); ctx.globalAlpha = 1; ctx.font = '6px Silkscreen, monospace'; ctx.fillStyle = '#9fd0ff'; ctx.fillText(tag, Math.max(4, gp.x - 16), gp.y - 16); }
+  if (C.mode === 'play' && C.ghost?.challenge) { ctx.fillStyle = '#10283a'; ctx.fillRect(W / 2 - 58, 22, 116, 12); text('RACE ' + C.ghost.g.initials + ' ' + C.ghost.g.score, X, 24, '#9fd0ff', 6, 'center', false); }
+  if (C.mode === 'play' && C.ghostMiss) { ctx.fillStyle = '#3a1020'; ctx.fillRect(W / 2 - 58, 22, 116, 12); text('ghost not found', X, 24, '#ff5d73', 6, 'center', false); }
   for (const p of C.parts) { ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x | 0, p.y | 0, 1.5, 1.5); } ctx.globalAlpha = 1;
   for (const p of C.s.pops) { ctx.globalAlpha = Math.min(1, p.t * 2); text(p.text, Math.max(30, Math.min(W - 30, p.x)), p.y, p.c, 5, 'center'); } ctx.globalAlpha = 1;
   ctx.restore(); drawHUD(C);

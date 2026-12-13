@@ -28,6 +28,8 @@ Only the mechanics are borrowed. All names, characters and art are original and 
 | `/spark-factory` | Spark Factory | two-minute shift: bark the paw (A) and build machines (B). Free-play. The button is a paw, not a token |
 | `/fud-swarm` | FUD Swarm *(working name)* | auto-attack survival: steer a Shiba through endless FUD bots while tricks fire on their own. A Zoom Dash, B Big Bark. Free-play. Off the prize board, the daily cycle, and gold-skin burns |
 | `/zoomie-goals` | Zoomie Goals *(working name)* | score attack: a Shiba dribbles a kibble ball past FUD-bot defenders into a kennel. 2.5 minutes. A kicks or passes, B dashes. Inu: charged through-ball. Free-play. Off the prize board, the daily cycle, and gold-skin burns |
+| `/roofline-ruff` | Roofline Ruff *(working name)* | rooftop score attack: vault, wall-jump and slide. 2.5 minutes. A jumps, B slides or dashes. Inu: wag snap. Free-play. Off the prize board, the daily cycle, and gold-skin burns. Barkour was not used: it is a VARSAV game trademark |
+| `/yip-crown` | Yip Crown *(working name)* | yard elimination: shrinking plank, treat dash, bone dodge, against three pups. A jumps, B bumps, dashes or ducks. Inu: biscuit bell. Free-play. Off the prize board, the daily cycle, and gold-skin burns. Last Pup Standing was not used: it is an existing card game |
 | hall cabinet | Inu Rescue | links to https://inu-rescue.vercel.app (the first cabinet) |
 
 Every cabinet has a title screen, attract mode (bot demo), play, pause (START), game over, 3-letter initials entry, a results card, its own URL and its own share card (`og/*.png`, per-game `og:`/`twitter:` tags in `/<game>/index.html`) plus a share-to-X button carrying the score.

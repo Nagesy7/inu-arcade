@@ -49,6 +49,8 @@ const CARDS = {
   'spark-factory': ['Joystick picks. A barks, B builds.', 'Finish the shift and build machines.', 'Inu Mode: rush bark fills the order faster.'],
   'fud-swarm': ['Joystick steers. A Zoom Dash, B Big Bark.', 'Hold the meadow against the FUD bots.', 'Inu Mode: HODL HOWL shield, plus coins.'],
   'zoomie-goals': ['Joystick moves. A kicks or passes, B dashes.', 'Put the kibble in the kennel.', 'Inu Mode: a charged through-ball, plus treats.'],
+  'roofline-ruff': ['Joystick sets the speed. A jumps, B slides or dashes.', 'Vault and slide the rooftops.', 'Inu Mode: a wag snap gives the jump back.'],
+  'yip-crown': ['Joystick moves. A jumps, B bumps, dashes or ducks.', 'Be the last pup in the yard.', 'Inu Mode: a biscuit bell freezes the pack.'],
 };
 export function card(meta) {
   const row = CARDS[meta?.id];
