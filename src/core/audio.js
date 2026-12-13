@@ -155,7 +155,15 @@ const ATTRACT = { 'kibble-chomp': [57, [0, 3, 7, 10], 112, 'square'], 'bark-inva
   'bone-digger': [48, [0, 5, 7, 3], 88, 'sine'], 'pips-big-bark': [62, [0, 4, 7, 11], 126, 'square'], 'shiba-scuffle': [52, [0, 3, 7, 5], 116, 'sawtooth'],
   'gust-glider': [64, [0, 4, 7, 11], 132, 'triangle'], 'dash-line': [58, [0, 3, 7, 10], 140, 'square'], 'stack-shift': [55, [0, 5, 7, 12], 100, 'triangle'],
   'hue-flood': [60, [0, 2, 4, 7], 96, 'sine'], 'beat-lanes': [62, [0, 3, 7, 10], 108, 'square'], 'tile-fuse': [53, [0, 4, 7, 9], 90, 'triangle'],
-  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'], 'fud-swarm': [50, [0, 3, 7, 10], 128, 'sawtooth'] };
+  'sky-springs': [67, [0, 4, 7, 12], 124, 'triangle'], 'rift-runner': [56, [0, 3, 6, 10], 136, 'sawtooth'], 'coil': [50, [0, 3, 7, 8], 104, 'square'], 'spark-factory': [54, [0, 5, 7, 10], 112, 'triangle'], 'fud-swarm': [50, [0, 3, 7, 10], 128, 'sawtooth'], 'zoomie-goals': [62, [0, 4, 7, 11], 132, 'triangle'] };
+// A short original phrase per cabinet, built from that cabinet's attract scale. Not a borrowed melody.
+export function playJingle(id) {
+  if (!ac || muted) return;
+  const row = ATTRACT[id] || ATTRACT['kibble-chomp'];
+  const root = row[0], sc = row[1], wave = row[3] === 'sawtooth' ? 'square' : (row[3] || 'square');
+  const steps = [0, sc[1] || 4, sc[2] || 7, 12];
+  for (let i = 0; i < steps.length; i++) { const f = mtof(root + 12 + steps[i]); tone(f, f * 1.01, 0.11, wave, 0.05, i * 0.09); }
+}
 function attractTick(id) { const [root, sc, bpm, wave] = ATTRACT[id] || ATTRACT['kibble-chomp'], sp = 60 / bpm / 2; if (mus.next < ac.currentTime) mus.next = ac.currentTime + 0.05;
   while (mus.next < ac.currentTime + 0.15) { const i = mus.step % 16, bar = Math.floor(mus.step / 16) % 4, d = mus.next - ac.currentTime, tr = [0, 5, 3, 7][bar];
     if (i % 4 === 0) tone(mtof(root - 12 + tr), mtof(root - 12 + tr), sp * 1.8, 'triangle', 0.04, d);

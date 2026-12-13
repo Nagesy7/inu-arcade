@@ -1,6 +1,6 @@
 // Generates per-game entry pages (/kibble-chomp/index.html, ...) with their own og/twitter share-card tags.
 import fs from 'node:fs'; import * as Street from '../src/games/street.js'; import * as Pawfu from '../src/games/pawfu.js'; import * as Digger from '../src/games/digger.js'; import * as Pip from '../src/games/pip.js'; import * as Scuffle from '../src/games/shiba.js';
-import * as Gust from '../src/games/gust.js'; import * as Dash from '../src/games/dash.js'; import * as Stack from '../src/games/stack.js'; import * as Hue from '../src/games/hue.js'; import * as Beat from '../src/games/beat.js'; import * as Fuse from '../src/games/fuse.js'; import * as Sky from '../src/games/sky.js'; import * as Rift from '../src/games/rift.js'; import * as Coil from '../src/games/coil.js'; import * as Spark from '../src/games/spark.js'; import * as Fud from '../src/games/fud.js';
+import * as Gust from '../src/games/gust.js'; import * as Dash from '../src/games/dash.js'; import * as Stack from '../src/games/stack.js'; import * as Hue from '../src/games/hue.js'; import * as Beat from '../src/games/beat.js'; import * as Fuse from '../src/games/fuse.js'; import * as Sky from '../src/games/sky.js'; import * as Rift from '../src/games/rift.js'; import * as Coil from '../src/games/coil.js'; import * as Spark from '../src/games/spark.js'; import * as Fud from '../src/games/fud.js'; import * as Zoomie from '../src/games/zoomie.js';
 const SITE = process.env.SITE || 'https://inu-arcade.vercel.app';
 const html = fs.readFileSync('index.html', 'utf8');
 const GAMES = {
@@ -24,6 +24,7 @@ const GAMES = {
   'coil': [Coil.NAME, 'Steer a growing Shiba tail, eat the kibble, and don\'t nip yourself. Free-to-play at Inu Arcade.'],
   'spark-factory': [Spark.NAME, 'A two-minute shift: bark the paw and build machines. Free-to-play at Inu Arcade. No wallet, no prizes.'],
   'fud-swarm': [Fud.NAME, 'Hold the meadow against an endless swarm of FUD bots. Your Shiba tricks fire on their own: steer, scoop kibble crumbs, level up and pick new tricks, then outlast a boss bot every three minutes. Free-to-play Shiba survival game at Inu Arcade.'],
+  'zoomie-goals': [Zoomie.NAME, 'Dribble a kibble ball past FUD-bot defenders and into the kennel. A two-and-a-half minute score attack. Free-to-play Shiba football at Inu Arcade.'],
 };
 for (const [id, [t, d]] of Object.entries(GAMES)) {
   const meta = `<title>${t} · Inu Arcade</title>

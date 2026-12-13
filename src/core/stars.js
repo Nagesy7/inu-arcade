@@ -28,6 +28,7 @@ export const GOALS = {
   'coil': [goal('score', 'Score 4', (r) => r.score >= 4), goal('feat', 'Eat 8 kibble', (r) => st(r, 'eats') >= 8), goal('inu', 'Inu: bark shed', (r) => inu(r) && st(r, 'sheds') >= 1)],
   'spark-factory': [goal('score', 'Score 3500', (r) => r.score >= 3500), goal('feat', 'Build 2 machines', (r) => st(r, 'builds') >= 2), goal('inu', 'Inu: 8 barks', (r) => inu(r) && st(r, 'barks') >= 8)],
   'fud-swarm': [goal('score', 'Score 8000', (r) => r.score >= 8000), goal('feat', '20 pops, no Second Wind', (r) => st(r, 'kills') >= 20 && st(r, 'revives') === 0), goal('inu', 'Inu: a HODL HOWL', (r) => inu(r) && st(r, 'howls') >= 1)],
+  'zoomie-goals': [goal('score', 'Score 400', (r) => r.score >= 400), goal('feat', '3 kennel goals', (r) => st(r, 'goals') >= 3), goal('inu', 'Inu: a through-ball', (r) => inu(r) && st(r, 'through') >= 1)],
 };
 
 export function load(storage) {

@@ -1,6 +1,7 @@
 // DOM panels: results + share, leaderboards & prize pools, prize counter, profile/wallet, Inu Rescue link.
 import { A, GAMES, RESCUE_URL, save, go, startPlay, syncWallet } from './main.js'; import * as EV from './core/daily.js'; import * as SHOP from './core/shop.js';
 import * as S from './core/scores.js'; import * as R from './core/rewards.js'; import { sfx } from './core/audio.js'; import * as MET from './core/meta.js';
+import * as Card from './core/card.js';
 import { avatarCanvas } from './vendor/inu-avatar.js'; import { normalizeProfile } from './vendor/profile-schema.js';
 const $ = (q) => document.querySelector(q), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KIBBLE_PAY = 'https://kibble-pay.vercel.app';
@@ -16,9 +17,9 @@ export function showResults(id, r) {
   // Optional shop nudge: once per session, never on a Daily-Event-complete screen (that one already carries the event card).
   const nudge = !r.event && !SHOP.nudgeSeen(); if (nudge) SHOP.markNudge();
   openPanel(`<h2>${esc(title(id))}</h2><p><b style="color:var(--gold);font-size:18px">${r.score}</b> points · level ${r.level}</p>
-  ${r.mult !== 1 ? `<p class="small">${r.raw} × ${r.mult} weekly modifier</p>` : ''}<p>${esc(MET.MODES[r.gmode].name)} · Rank <b>#${r.drank}</b> today · <b>#${r.rank}</b> all-time</p>${r.posted ? `<p class="small">${esc(r.posted)}</p>` : ''}<p>Earned <b>+${r.got.bones} Bones</b> and <b>+${r.got.tickets} prize tickets</b> 🎟</p>
+  ${r.mult !== 1 ? `<p class="small">${r.raw} × ${r.mult} weekly modifier</p>` : ''}${r.assist ? `<p><b>ASSIST</b> · unranked</p><div class="note">Assist run. Slower, with one extra life. Not posted to leaderboards, the prize board, tournaments or cups, and no mastery stars. Bones still earn inside the normal caps.</div>` : `<p>${esc(MET.MODES[r.gmode].name)} · Rank <b>#${r.drank}</b> today · <b>#${r.rank}</b> all-time</p>`}${r.posted ? `<p class="small">${esc(r.posted)}</p>` : ''}<p>Earned <b>+${r.got.bones} Bones</b> and <b>+${r.got.tickets} prize tickets</b> 🎟</p>
   ${r.event ? `<div class="note">★ <b>Daily Event complete!</b> ${esc(r.event.goal)}. ${r.event.bonus ? `<b>+${r.event.bonus} event Bones</b> are included above.` : 'No extra Bones this time: this run already hit the 60-per-run cap or today\'s 600 Bones cap.'} ${r.event.cosmetic ? `You unlocked the <b>${esc(r.event.cosmetic.name)}</b> cosmetic (equip it under 🐕 Me).` : r.event.count < EV.RIBBON_AFTER ? `${EV.RIBBON_AFTER - r.event.count} more event day${EV.RIBBON_AFTER - r.event.count > 1 ? 's' : ''} to the Event Ribbon cosmetic.` : ''}</div>` : ''}
-  ${r.ach?.length ? `<div class="note">🏅 Achievement${r.ach.length > 1 ? 's' : ''}: ${r.ach.map((a) => `<b>${esc(a.name)}</b> (+${a.tickets} 🎟)`).join(', ')}</div>` : ''}${Number.isFinite(r.stars) ? `<p class="small">Mastery ★ ${r.stars}/3 on this cabinet.${r.starEarned ? ` ${r.starEarned} new.` : ''} Stars are cosmetic: no $KIBBLE, no prizes, no extra Bones.</p>` : ''}${r.newGhost ? '<p class="small">👻 New personal best saved as your ghost. It will race you next time and play in attract mode.</p>' : ''}
+  ${r.ach?.length ? `<div class="note">🏅 Achievement${r.ach.length > 1 ? 's' : ''}: ${r.ach.map((a) => `<b>${esc(a.name)}</b> (+${a.tickets} 🎟)`).join(', ')}</div>` : ''}${r.assist ? `<p class="small">No mastery star on an Assist run.</p>` : Number.isFinite(r.stars) ? `<p class="small">Mastery ★ ${r.stars}/3 on this cabinet.${r.starEarned ? ` ${r.starEarned} new.` : ''} Stars are cosmetic: no $KIBBLE, no prizes, no extra Bones.</p>` : ''}${r.newGhost ? '<p class="small">👻 New personal best saved as your ghost. It will race you next time and play in attract mode.</p>' : ''}
   ${nudge ? `<div class="shop-nudge" id="r-nudge"><p>${esc(SHOP.COPY.nudge)}</p><a class="btn" id="r-shop" href="${SHOP.SHOP_RESULTS_URL}" target="_blank" rel="noopener">${esc(SHOP.COPY.visit)}</a><button class="btn" id="r-nudge-no">${esc(SHOP.COPY.notNow)}</button></div>` : ''}
   <div><a class="btn x2" id="r-share" href="${shareUrl(id, r.score, r.gmode)}" target="_blank" rel="noopener">Share on 𝕏</a><button class="btn" id="r-copy">Copy link</button></div>
   <div><button class="btn gold" id="r-again">Play again</button><button class="btn" id="r-scores">Leaderboards</button><button class="btn" id="r-prizes">Prize counter</button><button class="btn" id="r-hall">Back to hall</button></div>
@@ -97,6 +98,28 @@ export function showSettings() {
   <p class="small">Sound effects stay at full level. 🔊 in the toolbar (or M) mutes everything. Nothing plays until you tap or press a key.</p>`);
   $('#set-lowfx').onchange = (e) => { A.setLowFx(e.target.checked); sfx('blip'); };
   $('#set-vol').oninput = (e) => { A.setMusicVolume(e.target.value / 100); $('#set-vol-v').textContent = e.target.value + '%'; };
+  $('#pbody').insertAdjacentHTML('beforeend', `<label class="sw"><input type="checkbox" id="set-shake" role="switch" ${A.juice?.shake !== false ? 'checked' : ''}><span class="swt"></span> <b>Screen shake</b></label>
+  <p class="small">Hits shake the picture. ${A.reduced ? 'Your device asks for reduced motion, so shake stays off.' : 'Shake also stays off when your device asks for reduced motion.'}</p>
+  <label class="sw"><input type="checkbox" id="set-haptics" role="switch" ${A.juice?.haptics !== false ? 'checked' : ''}><span class="swt"></span> <b>Haptics</b></label>
+  <p class="small">Short pulses on hits and pickups, only if the phone offers vibrate. Off under reduced motion.</p>
+  <label class="sw"><input type="checkbox" id="set-assist" role="switch" ${A.assistOn ? 'checked' : ''}><span class="swt"></span> <b>Assist</b></label>
+  <p class="small">Kibble Chomp, Bark Invaders, Paw-Fu Tower and FUD Swarm: slower speed and one extra life. Assist runs still earn Bones inside the 60-per-run and 600-per-day caps. They do not post to leaderboards, the prize board, tournaments or cups, and they do not earn mastery stars.</p>`);
+  $('#set-shake').onchange = (e) => A.setJuice({ shake: e.target.checked });
+  $('#set-haptics').onchange = (e) => A.setJuice({ haptics: e.target.checked });
+  $('#set-assist').onchange = (e) => A.setAssist(e.target.checked);
+}
+export function showPlayerCard() {
+  const titles = Object.fromEntries(S.GAME_IDS.map((id) => [id, title(id)]));
+  const v = Card.view({ stars: A.stars, db: A.db, purse: A.purse, initials: A.initials, titles });
+  const rows = v.rows.map((r) => `<tr><td>${esc(r.title)}</td><td>${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</td><td>${r.best ? r.best.toLocaleString('en-US') : '—'}</td></tr>`).join('');
+  const plaque = v.champion
+    ? `<div class="note">★ <b>Champion Cabinet</b>. Every mastery star in the hall is yours. Cosmetic only: no Bones, no tickets, no $KIBBLE.</div>`
+    : `<p class="small">Champion Cabinet unlocks at ${v.starMax} stars (${v.stars}/${v.starMax}). Cosmetic only.</p>`;
+  openPanel(`<h2>Player Card</h2>
+  <p>Stars <b style="color:var(--gold)">${v.stars}</b> / ${v.starMax}<br>Achievements <b>${v.achievements}</b> / ${v.achievementMax}<br>Favourite <b>${esc(v.favourite || '—')}</b></p>
+  ${plaque}
+  <table><tr><th>Cabinet</th><th>Stars</th><th>Inu Score</th></tr>${rows}</table>
+  <p class="small">Inu Score is this device's all-time best for your initials, across Classic, Inu and Daily. Opening this card only reads saves.</p>`, 'card');
 }
 export function showAchievements() { const got = A.purse.ach || {};
   openPanel(`<h2>Achievements</h2><p class="small">${Object.keys(got).length}/${MET.ACHIEVEMENTS.length} unlocked. Each pays a fixed number of prize tickets once.</p><div class="grid">${MET.ACHIEVEMENTS.map((a) => `<div class="card ach ${got[a.id] ? '' : 'locked'}"><div>${got[a.id] ? '🏅' : '🔒'}</div><div><b>${esc(a.name)}</b><br><span class="small">${esc(a.desc)}</span><br>🎟 ${a.tickets}</div></div>`).join('')}</div>`, 'ach'); }
